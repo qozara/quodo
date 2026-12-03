@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "apps/webapp/dist",
+  "rewrites": [
+    {
+      "source": "/((?!assets/|sw\\.js|workbox-.*\\.js|version\\.json|manifest\\.webmanifest|favicon.*|.*\\.svg|.*\\.png|.*\\.ico).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(sw\\.js|version\\.json|index\\.html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    }
+  ]
+}
