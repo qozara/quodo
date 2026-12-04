@@ -95,13 +95,19 @@ export async function syncQuodoDatabaseWithRemote(
       const localTime = Number(localDoc?.updatedAt ?? 0);
 
       if (localDoc) {
-        if (remoteTime > localTime) {
+        if (
+          remoteTime > localTime ||
+          (remoteTime === localTime && Boolean(remoteDoc._deleted) && !localDoc._deleted)
+        ) {
           if (remoteDoc._deleted) {
             await collection.findOne(id).remove().catch(() => {});
           } else {
             toUpsertLocal.push(mergeRemoteDocForLocal(colName, remoteDoc, localDoc));
           }
-        } else if (localTime > remoteTime) {
+        } else if (
+          localTime > remoteTime ||
+          (localTime === remoteTime && Boolean(localDoc._deleted) && !remoteDoc._deleted)
+        ) {
           toPushRemote.push(sanitizeDocForPush(colName, localDoc));
         }
       } else if (!remoteDoc._deleted) {

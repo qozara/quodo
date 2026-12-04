@@ -26,26 +26,38 @@ export const SettingsModal: React.FC = () => {
   const [rawApiKey, setRawApiKey] = useState('');
   const [byokProvider, setByokProvider] = useState(userSettings.byokProvider ?? 'gemini');
   const [keySavedToast, setKeySavedToast] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
 
   if (!isSettingsOpen) return null;
 
+  const runSafeAction = async (fn: () => Promise<unknown>) => {
+    setSettingsError(null);
+    try {
+      await fn();
+    } catch (err) {
+      setSettingsError(err instanceof Error ? err.message : t.settings.actionErrorGeneric);
+    }
+  };
+
   const handleSaveByokKey = async () => {
     if (!rawApiKey.trim()) return;
-    const proxyUrl =
-      (import.meta.env.VITE_AI_PROXY_URL as string | undefined) || 'https://ai.qozara.org';
-    const encrypted = await AiKeyEncryptionService.encryptApiKey(
-      rawApiKey.trim(),
-      proxyUrl,
-      () => googleAuth?.getValidAccessToken() ?? null
-    );
-    await updateUserSettings({
-      aiProvider: 'byok',
-      byokProvider,
-      encryptedApiKey: encrypted,
+    await runSafeAction(async () => {
+      const proxyUrl =
+        (import.meta.env.VITE_AI_PROXY_URL as string | undefined) || 'https://ai.qozara.org';
+      const encrypted = await AiKeyEncryptionService.encryptApiKey(
+        rawApiKey.trim(),
+        proxyUrl,
+        () => googleAuth?.getValidAccessToken() ?? null
+      );
+      await updateUserSettings({
+        aiProvider: 'byok',
+        byokProvider,
+        encryptedApiKey: encrypted,
+      });
+      setRawApiKey('');
+      setKeySavedToast(true);
+      setTimeout(() => setKeySavedToast(false), 2000);
     });
-    setRawApiKey('');
-    setKeySavedToast(true);
-    setTimeout(() => setKeySavedToast(false), 2000);
   };
 
   return (
@@ -74,6 +86,15 @@ export const SettingsModal: React.FC = () => {
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {settingsError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300"
+          >
+            {settingsError}
+          </div>
+        )}
 
         {/* 1. Appearance & Language */}
         <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
@@ -156,7 +177,7 @@ export const SettingsModal: React.FC = () => {
             <button
               type="button"
               data-testid="btn-connect-drive"
-              onClick={() => void connectGoogleDrive()}
+              onClick={() => void runSafeAction(connectGoogleDrive)}
               className="rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
             >
               {t.sync.connectDriveBtn}
@@ -209,7 +230,7 @@ export const SettingsModal: React.FC = () => {
                 <button
                   type="button"
                   data-testid="btn-ai-google-signin"
-                  onClick={() => void googleAuth.signInForIdentity()}
+                  onClick={() => void runSafeAction(() => googleAuth.signInForIdentity())}
                   className="rounded-md bg-purple-500 px-2.5 py-1 font-semibold text-zinc-950 hover:bg-purple-400"
                 >
                   {t.ai.signInGoogleBtn}
@@ -264,6 +285,22 @@ export const SettingsModal: React.FC = () => {
         <section className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-xs">
           <div className="font-semibold">{t.settings.aboutSection}</div>
           <p className="text-zinc-400">{t.app.canaryNotice}</p>
+          <div className="flex gap-4 text-[11px] text-zinc-400 underline">
+            <a
+              href="https://qozara.org/legal/quodo/privacy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.settings.privacyPolicy}
+            </a>
+            <a
+              href="https://qozara.org/legal/quodo/tos.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.settings.termsOfService}
+            </a>
+          </div>
           <VersionCheckControl
             version={getQuodoAppVersion()}
             labels={{

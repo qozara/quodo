@@ -11,8 +11,8 @@ describe('@quodo/cloud-providers tabular serializers & formula injection protect
       priority: 'high',
       dueDate: '2026-12-05',
       subtasks: [
-        { id: 's1', title: 'Draft outline', completed: true },
-        { id: 's2', title: 'Review slides', completed: false },
+        { id: 's1', title: 'Check latency < 5ms', completed: true },
+        { id: 's2', title: 'Verify throughput > 2x', completed: false },
       ],
       completed: false,
       createdAt: 1000,

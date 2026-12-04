@@ -16,6 +16,7 @@ import {
 } from '@qozara/ai-client';
 import {
   formatLocalDate,
+  isValidIsoDate,
   matchListByName,
   parseQuickTaskInput,
   type TaskDraft,
@@ -93,9 +94,7 @@ export function mapRawItemsToTaskDrafts(
         title: item.title.trim(),
         notes: typeof item.notes === 'string' ? item.notes.trim() : '',
         priority,
-        ...(item.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(item.dueDate)
-          ? { dueDate: item.dueDate }
-          : {}),
+        ...(isValidIsoDate(item.dueDate) ? { dueDate: item.dueDate } : {}),
         listId: matchedList?.id ?? defaultListId,
         listName: matchedList?.name,
         subtasks,
@@ -139,7 +138,8 @@ export class QuodoTaskAiService {
       ollamaModel: this.config.ollamaModel,
     };
 
-    const listNames = input.lists.map((l) => l.name).join(', ');
+    const activeLists = input.lists.filter((l) => !l._deleted);
+    const listNames = activeLists.map((l) => l.name).join(', ');
     const genAiResolver = createGenAiToolResolver<
       DecomposeTasksInput,
       RawExtractedTasksPayload,
@@ -149,7 +149,8 @@ export class QuodoTaskAiService {
       getAuthToken: this.config.getAuthToken,
       onAuthExpired: this.config.onAuthExpired,
       cache: taskBreakdownCache,
-      getCacheKey: (req) => `${req.locale}|${todayIso}|${req.prompt.trim().toLowerCase()}`,
+      getCacheKey: (req) =>
+        `${pref}|${req.locale}|${todayIso}|${listNames}|${req.prompt.trim().toLowerCase()}`,
       buildRequest: (req) => ({
         messages: [
           {

@@ -20,5 +20,18 @@ describe('@quodo/i18n-locales strict en/es parity', () => {
     const esKeys = collectKeyPaths(es as unknown as Record<string, unknown>);
     expect(esKeys).toEqual(enKeys);
     expect(enKeys.length).toBeGreaterThan(40);
+
+    const assertNonEmptyLeaves = (node: Record<string, unknown>) => {
+      for (const val of Object.values(node)) {
+        if (val && typeof val === 'object') {
+          assertNonEmptyLeaves(val as Record<string, unknown>);
+        } else {
+          expect(typeof val).toBe('string');
+          expect((val as string).trim().length).toBeGreaterThan(0);
+        }
+      }
+    };
+    assertNonEmptyLeaves(en as unknown as Record<string, unknown>);
+    assertNonEmptyLeaves(es as unknown as Record<string, unknown>);
   });
 });

@@ -66,6 +66,7 @@ export const es: QuodoDictionary = {
     overdueLabel: 'Vencidas',
     todayProgressTitle: 'Progreso de Hoy',
     byListTitle: 'Tareas por Lista',
+    listSummary: '{{open}} pendientes · {{done}} listas',
   },
   sync: {
     localOnly: 'Solo Local',
@@ -119,6 +120,9 @@ export const es: QuodoDictionary = {
     updateAvailable: '¡Nueva versión ({{version}}) lista!',
     updateOffline: 'Sin conexión — conéctate para buscar actualizaciones.',
     updateError: 'No se pudo verificar el manifiesto de versión.',
+    privacyPolicy: 'Política de Privacidad',
+    termsOfService: 'Términos de Servicio',
+    actionErrorGeneric: 'No se pudo completar la acción. Verifica tu conexión o configuración.',
     closeBtn: 'Cerrar',
   },
   pwaBanner: {

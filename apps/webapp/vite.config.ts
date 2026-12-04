@@ -67,6 +67,14 @@ export default defineConfig(({ mode }) => {
         },
       }),
     ],
+    esbuild: {
+      target: 'es2022',
+    },
+    optimizeDeps: {
+      esbuildOptions: {
+        target: 'es2022',
+      },
+    },
     server: {
       port: 5175,
       strictPort: true,

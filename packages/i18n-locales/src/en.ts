@@ -64,6 +64,7 @@ export const en = {
     overdueLabel: 'Overdue',
     todayProgressTitle: "Today's Focus Progress",
     byListTitle: 'Tasks by List',
+    listSummary: '{{open}} open · {{done}} done',
   },
   sync: {
     localOnly: 'Local Only',
@@ -117,6 +118,9 @@ export const en = {
     updateAvailable: 'New version ({{version}}) ready!',
     updateOffline: 'Offline — connect to check for updates.',
     updateError: 'Could not verify update manifest.',
+    privacyPolicy: 'Privacy Policy',
+    termsOfService: 'Terms of Service',
+    actionErrorGeneric: 'Action could not be completed. Check your connection or configuration.',
     closeBtn: 'Close',
   },
   pwaBanner: {

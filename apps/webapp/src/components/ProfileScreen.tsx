@@ -44,6 +44,7 @@ export const ProfileScreen: React.FC = () => {
             <img
               src={googleUser.picture}
               alt={googleUser.name ?? googleUser.email}
+              referrerPolicy="no-referrer"
               className="h-12 w-12 rounded-full border border-amber-500/40 object-cover"
             />
           ) : (
@@ -120,7 +121,9 @@ export const ProfileScreen: React.FC = () => {
                 <span>{row.listName}</span>
               </span>
               <span className="text-zinc-400">
-                {row.openCount} open · {row.completedCount} done
+                {t.profile.listSummary
+                  .replace('{{open}}', String(row.openCount))
+                  .replace('{{done}}', String(row.completedCount))}
               </span>
             </div>
           ))}

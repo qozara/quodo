@@ -53,10 +53,12 @@ export function buildQuodoAgentActions({
                 priority: { type: 'string', enum: ['low', 'medium', 'high'] },
                 dueDate: {
                   type: 'string',
+                  maxLength: 32,
                   description: 'Optional ISO date YYYY-MM-DD',
                 },
                 listName: {
                   type: 'string',
+                  maxLength: 100,
                   description: 'Target list name such as Inbox, Work, Personal, or Groceries',
                 },
                 subtasks: {

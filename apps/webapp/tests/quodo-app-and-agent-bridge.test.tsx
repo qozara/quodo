@@ -142,5 +142,17 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
       const pushedTasks = remote.find((p) => p.collection === 'tasks')?.documents ?? [];
       expect(pushedTasks.length).toBeGreaterThanOrEqual(2);
     });
+
+    // Regression check: deleting a synced task propagates _deleted tombstone to remote provider
+    const localBeforeDelete = await db.collections.tasks.find().exec();
+    const targetDeleteId = localBeforeDelete[0].id;
+    fireEvent.click(screen.getByTestId(`delete-task-${targetDeleteId}`));
+
+    await waitFor(async () => {
+      const remoteAfter = await mockProvider.pull();
+      const tasksAfter = remoteAfter.find((p) => p.collection === 'tasks')?.documents ?? [];
+      const deletedRemote = tasksAfter.find((d) => d.id === targetDeleteId);
+      expect(deletedRemote?._deleted).toBe(true);
+    });
   });
 });

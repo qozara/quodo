@@ -481,11 +481,14 @@ const QuodoWorkspaceShell: React.FC = () => {
                           )}
                         </button>
 
-                        <div
-                          className="min-w-0 flex-1 cursor-pointer"
-                          onClick={() =>
-                            setExpandedTaskId((prev) => (prev === task.id ? null : task.id))
-                          }
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          className="min-w-0 flex-1 cursor-pointer text-left"
+                          onClick={() => {
+                            setSubtaskDraft('');
+                            setExpandedTaskId((prev) => (prev === task.id ? null : task.id));
+                          }}
                         >
                           <div
                             className={`text-sm font-semibold ${
@@ -548,7 +551,7 @@ const QuodoWorkspaceShell: React.FC = () => {
                               </span>
                             )}
                           </div>
-                        </div>
+                        </button>
 
                         <button
                           type="button"

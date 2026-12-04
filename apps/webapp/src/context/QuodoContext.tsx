@@ -102,6 +102,7 @@ export function QuodoProvider({
 }: QuodoProviderProps) {
   const googleAuth = useOptionalGoogleAuthSession();
   const [db, setDb] = useState<QuodoDatabase | null>(dbOverride ?? null);
+  const [isHydrated, setIsHydrated] = useState(false);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [lists, setLists] = useState<TaskList[]>([]);
   const [userSettings, setUserSettings] = useState<QuodoUserSettings>(() =>
@@ -129,6 +130,14 @@ export function QuodoProvider({
       if (cancelled) return;
       setDb(instance);
 
+      const seen = new Set<'lists' | 'tasks' | 'settings'>();
+      const markHydrated = (part: 'lists' | 'tasks' | 'settings') => {
+        seen.add(part);
+        if (!cancelled && seen.size === 3) {
+          setIsHydrated(true);
+        }
+      };
+
       subs.push(
         instance.collections.lists.find().$.subscribe((docs) => {
           const items = docs
@@ -136,6 +145,7 @@ export function QuodoProvider({
             .filter((l) => !l._deleted)
             .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt - b.createdAt);
           setLists(items);
+          markHydrated('lists');
         })
       );
 
@@ -146,6 +156,7 @@ export function QuodoProvider({
             .filter((t) => !t._deleted)
             .sort((a, b) => b.createdAt - a.createdAt);
           setTasks(items);
+          markHydrated('tasks');
         })
       );
 
@@ -154,6 +165,7 @@ export function QuodoProvider({
           if (doc) {
             setUserSettings(doc.toJSON() as QuodoUserSettings);
           }
+          markHydrated('settings');
         })
       );
     };
@@ -222,10 +234,16 @@ export function QuodoProvider({
 
     const validDriveToken = googleAuth?.getValidAccessToken(GOOGLE_DRIVE_BYOS_SCOPES) ?? null;
     if (!validDriveToken) {
+      syncProviderRef.current = null;
       setSyncState('auth_failed');
       return;
     }
 
+    if (syncProviderRef.current?.isInitialized()) {
+      return;
+    }
+
+    let cancelled = false;
     const provider = new QuodoGoogleCloudSyncProvider({
       getAccessToken: () => googleAuth?.getValidAccessToken(GOOGLE_DRIVE_BYOS_SCOPES) ?? null,
       onTokenRefresh: async () => {
@@ -245,12 +263,20 @@ export function QuodoProvider({
         userPicture: session?.user?.picture,
       })
       .then(() => {
+        if (cancelled) return;
         syncProviderRef.current = provider;
         return executeSync();
       })
       .catch(() => {
-        setSyncState('auth_failed');
+        if (!cancelled) {
+          syncProviderRef.current = null;
+          setSyncState('auth_failed');
+        }
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     db,
     executeSync,
@@ -294,8 +320,7 @@ export function QuodoProvider({
     });
     syncProviderRef.current = provider;
     await updateUserSettings({ active_cloud_provider: 'google-drive-sheets' });
-    await executeSync();
-  }, [executeSync, googleAuth, updateUserSettings]);
+  }, [googleAuth, updateUserSettings]);
 
   // Decoupled disconnect: stops Drive replication while keeping Qozara Cloud AI signed in!
   const disconnectCloudStorage = useCallback(async () => {
@@ -427,7 +452,14 @@ export function QuodoProvider({
       if (!db) return;
       const doc = await db.collections.tasks.findOne(taskId).exec();
       if (!doc) return;
-      await doc.remove();
+      const current = doc.toJSON() as TaskItem;
+      const bumpedTime = Math.max(Date.now(), (current.updatedAt || 0) + 1);
+      await db.collections.tasks.upsert({
+        ...current,
+        updatedAt: bumpedTime,
+      });
+      const freshDoc = await db.collections.tasks.findOne(taskId).exec();
+      await freshDoc?.remove();
       void executeSync();
     },
     [db, executeSync]
@@ -463,7 +495,7 @@ export function QuodoProvider({
   const value = useMemo<QuodoContextValue>(
     () => ({
       db,
-      isReady: db !== null,
+      isReady: db !== null && isHydrated,
       tasks,
       lists,
       userSettings,
@@ -503,6 +535,7 @@ export function QuodoProvider({
       deleteTask,
       disconnectCloudStorage,
       executeSync,
+      isHydrated,
       isProfileOpen,
       isSettingsOpen,
       lists,

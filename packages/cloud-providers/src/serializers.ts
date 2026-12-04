@@ -35,14 +35,18 @@ function mapFieldsToHeaders(
 function parseSubtasksJson(raw: unknown): SubtaskItem[] {
   if (typeof raw !== 'string' || !raw.trim()) return [];
   try {
-    const cleaned = sanitizeString(raw);
-    const parsed: unknown = JSON.parse(cleaned);
+    const trimmed = raw.trim();
+    const unescaped = trimmed.startsWith("'") ? trimmed.slice(1) : trimmed;
+    const parsed: unknown = JSON.parse(unescaped);
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
       .map((item, idx) => ({
-        id: typeof item.id === 'string' && item.id ? item.id : `sub-${idx}`,
-        title: typeof item.title === 'string' ? item.title : '',
+        id:
+          typeof item.id === 'string' && sanitizeString(item.id)
+            ? sanitizeString(item.id)
+            : `sub-${idx}`,
+        title: typeof item.title === 'string' ? sanitizeString(item.title).trim() : '',
         completed: Boolean(item.completed),
       }))
       .filter((s) => s.title.length > 0);
@@ -75,8 +79,8 @@ export const tasksSerializer: CollectionSerializer = {
         listId: escapeFormulaInjection(String(doc.listId ?? 'list_inbox')),
         title: escapeFormulaInjection(String(doc.title ?? '')),
         notes: escapeFormulaInjection(String(doc.notes ?? '')),
-        priority: String(doc.priority ?? 'medium'),
-        dueDate: doc.dueDate ? String(doc.dueDate) : '',
+        priority: escapeFormulaInjection(String(doc.priority ?? 'medium')),
+        dueDate: doc.dueDate ? escapeFormulaInjection(String(doc.dueDate)) : '',
         subtasks_json: escapeFormulaInjection(JSON.stringify(subtasks)),
         completed: Boolean(doc.completed),
         completedAt: typeof doc.completedAt === 'number' ? doc.completedAt : '',
@@ -147,8 +151,8 @@ export const listsSerializer: CollectionSerializer = {
       {
         id: escapeFormulaInjection(String(doc.id ?? '')),
         name: escapeFormulaInjection(String(doc.name ?? '')),
-        color: String(doc.color ?? '#f59e0b'),
-        icon: String(doc.icon ?? 'inbox'),
+        color: escapeFormulaInjection(String(doc.color ?? '#f59e0b')),
+        icon: escapeFormulaInjection(String(doc.icon ?? 'inbox')),
         sortOrder: parseNumber(doc.sortOrder, 0),
         isDefault: Boolean(doc.isDefault),
         createdAt: parseNumber(doc.createdAt, Date.now()),
