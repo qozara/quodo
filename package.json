@@ -1,0 +1,53 @@
+{
+  "name": "quodo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/domain-core",
+    "packages/i18n-locales",
+    "packages/cloud-providers",
+    "packages/ai-services",
+    "apps/webapp"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "license": "MIT",
+  "scripts": {
+    "dev": "npm run dev --workspace=@quodo/webapp",
+    "build": "npm run build --workspace=@quodo/domain-core && npm run build --workspace=@quodo/i18n-locales && npm run build --workspace=@quodo/cloud-providers && npm run build --workspace=@quodo/ai-services && npm run build --workspace=@quodo/webapp",
+    "check": "npm run check --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:web:e2e": "npm run test:e2e --workspace=@quodo/webapp",
+    "test:all:non-interactive": "vitest run && npm run test:web:e2e"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "esbuild": "^0.28.2",
+    "ws": "8.23.1",
+    "ajv": "^8.20.0",
+    "glob": "15.0.0",
+    "minimatch": "11.0.10",
+    "serialize-javascript": "^7.1.3",
+    "@quodo/webapp": {
+      "ws": "8.23.1",
+      "glob": "15.0.0",
+      "minimatch": "11.0.10"
+    },
+    "rxdb": {
+      "ws": "8.23.1"
+    },
+    "filelist": {
+      "minimatch": "11.0.10"
+    },
+    "workbox-build": {
+      "glob": "15.0.0"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@quodo/cloud-providers",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@qozara/cloud-sync": "^2.0.2",
+    "@qozara/cloud-sync-google": "^2.0.1",
+    "@quodo/domain-core": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

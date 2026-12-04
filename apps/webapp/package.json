@@ -1,0 +1,44 @@
+{
+  "name": "@quodo/webapp",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "preview": "vite preview",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@qozara/google-auth": "^1.0.2",
+    "@qozara/pwa-agent-bridge": "^1.0.1",
+    "@qozara/pwa-update": "^1.0.3",
+    "@quodo/ai-services": "*",
+    "@quodo/cloud-providers": "*",
+    "@quodo/domain-core": "*",
+    "@quodo/i18n-locales": "*",
+    "@react-oauth/google": "^0.13.5",
+    "lucide-react": "^0.454.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rxdb": "^17.6.0",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@qozara/pwa-vite": "^1.1.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^29.1.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vite-plugin-sri": "^0.0.2"
+  }
+}

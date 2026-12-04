@@ -1,0 +1,81 @@
+export const taskListsSchema = {
+  title: 'quodo task lists schema',
+  version: 0,
+  primaryKey: 'id',
+  type: 'object',
+  properties: {
+    id: { type: 'string', maxLength: 128 },
+    name: { type: 'string' },
+    color: { type: 'string' },
+    icon: { type: 'string' },
+    sortOrder: { type: 'number' },
+    isDefault: { type: 'boolean' },
+    createdAt: { type: 'number' },
+    updatedAt: { type: 'number' },
+  },
+  required: ['id', 'name', 'color', 'icon', 'sortOrder', 'isDefault', 'createdAt', 'updatedAt'],
+} as const;
+
+export const tasksSchema = {
+  title: 'quodo tasks schema',
+  version: 0,
+  primaryKey: 'id',
+  type: 'object',
+  properties: {
+    id: { type: 'string', maxLength: 128 },
+    listId: { type: 'string', maxLength: 128 },
+    title: { type: 'string' },
+    notes: { type: 'string' },
+    priority: { type: 'string', enum: ['low', 'medium', 'high'] },
+    dueDate: { type: 'string', maxLength: 32 },
+    subtasks: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          completed: { type: 'boolean' },
+        },
+        required: ['id', 'title', 'completed'],
+      },
+    },
+    completed: { type: 'boolean' },
+    completedAt: { type: 'number' },
+    createdAt: { type: 'number' },
+    updatedAt: { type: 'number' },
+  },
+  required: [
+    'id',
+    'listId',
+    'title',
+    'notes',
+    'priority',
+    'subtasks',
+    'completed',
+    'createdAt',
+    'updatedAt',
+  ],
+} as const;
+
+export const userSettingsSchema = {
+  title: 'quodo user settings schema',
+  version: 0,
+  primaryKey: 'id',
+  type: 'object',
+  properties: {
+    id: { type: 'string', maxLength: 64 },
+    locale: { type: 'string', enum: ['en', 'es', 'system'] },
+    theme: { type: 'string', enum: ['light', 'dark', 'system'] },
+    active_cloud_provider: { type: 'string' },
+    aiProvider: { type: 'string', enum: ['cloud', 'byok', 'local', 'disabled'] },
+    byokProvider: { type: 'string' },
+    encryptedApiKey: { type: 'string' },
+    enableLocalAi: { type: 'boolean' },
+    ollamaBaseUrl: { type: 'string' },
+    ollamaModel: { type: 'string' },
+    defaultListId: { type: 'string' },
+    updatedAt: { type: 'number' },
+  },
+  required: ['id', 'locale', 'theme', 'aiProvider', 'updatedAt'],
+} as const;

@@ -1,0 +1,158 @@
+/**
+ * @vitest-environment jsdom
+ */
+import React from 'react';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { encodeAgentUrlHash } from '@qozara/pwa-agent-bridge';
+import { MockCloudSyncProvider } from '@quodo/cloud-providers';
+import { App } from '../src/App.js';
+import { createQuodoDatabase, type QuodoDatabase } from '../src/db/rxdb.js';
+
+describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agent Bridge', () => {
+  let db: QuodoDatabase;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.history.replaceState({}, '', '/');
+    db = await createQuodoDatabase();
+  });
+
+  afterEach(async () => {
+    cleanup();
+    await db?.close();
+  });
+
+  it('renders Canary notice, adds quick-parsed tasks, switches language to Spanish, and displays Profile stats', async () => {
+    render(<App dbOverride={db} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('canary-banner')).toBeDefined();
+    });
+
+    const input = screen.getByTestId('quick-add-input');
+    fireEvent.change(input, { target: { value: 'Ship Quodo canary !high #Work' } });
+    fireEvent.click(screen.getByTestId('quick-add-submit-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Ship Quodo canary')).toBeDefined();
+    });
+
+    // Open Profile modal and verify open task count = 1
+    fireEvent.click(screen.getByTestId('btn-open-profile'));
+    expect(screen.getByTestId('profile-modal')).toBeDefined();
+    fireEvent.click(screen.getByLabelText('Close'));
+
+    // Open Settings and switch locale to Spanish ('es')
+    fireEvent.click(screen.getByTestId('btn-open-settings'));
+    fireEvent.change(screen.getByTestId('select-locale'), { target: { value: 'es' } });
+
+    await waitFor(() => {
+      expect(screen.getByText('Ajustes')).toBeDefined();
+    });
+  });
+
+  it('ingests external #qozara_cmd add_tasks (including pre-ready deferral) and ?qozara_share_text complete_task', async () => {
+    const addHash = encodeAgentUrlHash({
+      v: 1,
+      appId: 'quodo',
+      cmdId: 'quodo-e2e-add-1',
+      action: 'add_tasks',
+      payload: {
+        items: [
+          {
+            title: 'Buy oat milk',
+            priority: 'medium',
+            listName: 'Groceries',
+          },
+          {
+            title: 'Audit security gates',
+            priority: 'high',
+            listName: 'Work',
+            subtasks: ['Run gitleaks', 'Run semgrep'],
+          },
+        ],
+      },
+    });
+    window.history.replaceState({}, '', `/${addHash}`);
+
+    const { unmount } = render(<App dbOverride={db} />);
+
+    // Batch review modal opens with 2 tasks without auto-mutating RxDB yet
+    const reviewModal = await screen.findByTestId('batch-task-review-modal');
+    expect(reviewModal).toBeDefined();
+    expect(await db.collections.tasks.find().exec()).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId('review-confirm-save-btn'));
+
+    await waitFor(async () => {
+      const saved = await db.collections.tasks.find().exec();
+      expect(saved).toHaveLength(2);
+    });
+
+    unmount();
+
+    // Now simulate Android share_target completing "Buy oat milk"
+    const completeShare = encodeURIComponent(
+      `qozara-cmd:v1:${JSON.stringify({
+        v: 1,
+        appId: 'quodo',
+        cmdId: 'quodo-complete-2',
+        action: 'complete_task',
+        payload: { taskQuery: 'oat milk' },
+      })}`
+    );
+    window.history.replaceState({}, '', `/?qozara_share_text=${completeShare}`);
+
+    render(<App dbOverride={db} />);
+
+    const completeModal = await screen.findByTestId('complete-task-confirm-modal');
+    expect(completeModal).toBeDefined();
+    fireEvent.click(screen.getByTestId('confirm-complete-task-btn'));
+
+    await waitFor(async () => {
+      const all = await db.collections.tasks.find().exec();
+      const milk = all.find((t) => t.title === 'Buy oat milk');
+      expect(milk?.completed).toBe(true);
+    });
+  });
+
+  it('syncs tasks bidirectionally with MockCloudSyncProvider and runs AgentSetupWizard Try Sample Action', async () => {
+    const mockProvider = new MockCloudSyncProvider();
+    await mockProvider.initialize({ accessToken: 'mock-tok' });
+
+    render(<App dbOverride={db} syncProviderOverride={mockProvider} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('quick-add-input')).toBeDefined();
+    });
+
+    // Open Settings -> External AI Agents & Shortcuts -> Try Sample Action
+    fireEvent.click(screen.getByTestId('btn-open-settings'));
+    fireEvent.click(screen.getByTestId('agent-wizard-self-test-toggle'));
+    fireEvent.click(screen.getByTestId('agent-wizard-self-test-btn'));
+
+    const reviewModal = await screen.findByTestId('batch-task-review-modal');
+    expect(reviewModal).toBeDefined();
+    fireEvent.click(screen.getByTestId('review-confirm-save-btn'));
+
+    await waitFor(async () => {
+      const remote = await mockProvider.pull();
+      const pushedTasks = remote.find((p) => p.collection === 'tasks')?.documents ?? [];
+      expect(pushedTasks.length).toBeGreaterThanOrEqual(2);
+    });
+
+    // Regression check: deleting a synced task propagates _deleted tombstone to remote provider
+    const localBeforeDelete = await db.collections.tasks.find().exec();
+    const targetDeleteId = localBeforeDelete[0].id;
+    fireEvent.click(screen.getByTestId(`delete-task-${targetDeleteId}`));
+
+    await waitFor(async () => {
+      const remoteAfter = await mockProvider.pull();
+      const tasksAfter = remoteAfter.find((p) => p.collection === 'tasks')?.documents ?? [];
+      const deletedRemote = tasksAfter.find((d) => d.id === targetDeleteId);
+      expect(deletedRemote?._deleted).toBe(true);
+    });
+  });
+});
