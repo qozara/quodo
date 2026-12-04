@@ -1,14 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { useQuodo } from '../context/QuodoContext.js';
 
 export const CompleteTaskConfirmModal: React.FC = () => {
   const { pendingComplete, setPendingComplete, toggleTask, lists, t } = useQuodo();
-  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
+  const [prevPendingComplete, setPrevPendingComplete] = useState(pendingComplete);
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(
+    () => pendingComplete?.matches[0]?.id ?? ''
+  );
 
-  useEffect(() => {
+  if (pendingComplete !== prevPendingComplete) {
+    setPrevPendingComplete(pendingComplete);
     setSelectedTaskId(pendingComplete?.matches[0]?.id ?? '');
-  }, [pendingComplete]);
+  }
 
   if (!pendingComplete) return null;
 

@@ -1,15 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Check, Sparkles, Trash2, X } from 'lucide-react';
 import type { TaskDraft, TaskPriority } from '@quodo/domain-core';
 import { useQuodo } from '../context/QuodoContext.js';
 
 export const BatchTaskReviewModal: React.FC = () => {
   const { pendingReview, setPendingReview, lists, addBatchTasks, t } = useQuodo();
-  const [drafts, setDrafts] = useState<TaskDraft[]>([]);
+  const [prevPendingReview, setPrevPendingReview] = useState(pendingReview);
+  const [drafts, setDrafts] = useState<TaskDraft[]>(() =>
+    pendingReview ? pendingReview.drafts.map((d) => ({ ...d })) : []
+  );
 
-  useEffect(() => {
+  if (pendingReview !== prevPendingReview) {
+    setPrevPendingReview(pendingReview);
     setDrafts(pendingReview ? pendingReview.drafts.map((d) => ({ ...d })) : []);
-  }, [pendingReview]);
+  }
 
   if (!pendingReview) return null;
 
