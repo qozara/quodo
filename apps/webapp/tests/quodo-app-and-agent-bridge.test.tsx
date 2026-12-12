@@ -155,4 +155,31 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
       expect(deletedRemote?._deleted).toBe(true);
     });
   });
+
+  it('surfaces visible AgentIngressBanner error for wrong-app ingress and renders Settings DiagnosticsDrawer', async () => {
+    const wrongHash = encodeAgentUrlHash({
+      v: 1,
+      appId: 'quozen',
+      cmdId: 'wrong-app-canary-1',
+      action: 'add_expense',
+      payload: { amount: 25 },
+    });
+    window.history.replaceState({}, '', `/${wrongHash}`);
+
+    render(<App dbOverride={db} />);
+
+    const banner = await screen.findByTestId('agent-ingress-banner');
+    expect(banner.getAttribute('data-banner-kind')).toBe('error');
+    expect(screen.getByTestId('agent-ingress-banner-message').textContent).toContain('quozen');
+
+    fireEvent.click(screen.getByTestId('agent-ingress-banner-dismiss-btn'));
+    expect(screen.queryByTestId('agent-ingress-banner')).toBeNull();
+
+    // Open Settings -> toggle DiagnosticsDrawer and verify APP_ID_MISMATCH was captured
+    fireEvent.click(screen.getByTestId('btn-open-settings'));
+    fireEvent.click(screen.getByTestId('agent-wizard-diagnostics-toggle'));
+
+    const diagEvents = await screen.findByTestId('agent-wizard-diagnostics-events');
+    expect(diagEvents.textContent).toContain('APP_ID_MISMATCH');
+  });
 });

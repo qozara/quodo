@@ -8,9 +8,9 @@ import {
 import {
   AGENT_BRIDGE_LOCALES,
   AgentBridgeProvider,
-  AgentHandoffBanner,
+  AgentIngressBanner,
   AgentPasteButton,
-  useAgentBridge,
+  type IosShortcutPreset,
 } from '@qozara/pwa-agent-bridge';
 import { PwaUpdateBanner } from '@qozara/pwa-update';
 import { classifyAiError, QuodoTaskAiService } from '@quodo/ai-services';
@@ -31,7 +31,10 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { buildQuodoAgentActions } from './agent/quodoAgentActions.js';
+import {
+  buildQuodoAgentActions,
+  QUODO_PROMPT_OPTIONS,
+} from './agent/quodoAgentActions.js';
 import { BatchTaskReviewModal } from './components/BatchTaskReviewModal.js';
 import { CompleteTaskConfirmModal } from './components/CompleteTaskConfirmModal.js';
 import { ProfileScreen } from './components/ProfileScreen.js';
@@ -42,16 +45,6 @@ import {
   type ActiveNavigationKey,
   type QuodoProviderProps,
 } from './context/QuodoContext.js';
-
-const QuodoDeferredCommandFlusher: React.FC<{ ready: boolean }> = ({ ready }) => {
-  const { hasDeferredEnvelope, flushDeferredEnvelopes } = useAgentBridge();
-  React.useEffect(() => {
-    if (ready && hasDeferredEnvelope) {
-      void flushDeferredEnvelopes();
-    }
-  }, [ready, hasDeferredEnvelope, flushDeferredEnvelopes]);
-  return null;
-};
 
 const QuodoWorkspaceShell: React.FC = () => {
   const {
@@ -119,14 +112,13 @@ const QuodoWorkspaceShell: React.FC = () => {
   const agentActions = useMemo(
     () =>
       buildQuodoAgentActions({
-        isReady,
         lists,
         tasks,
         defaultListId: activeListIdForQuickAdd,
         onOpenBatchReview: (drafts) => setPendingReview({ drafts, source: 'agent' }),
         onOpenCompleteConfirm: (query, matches) => setPendingComplete({ query, matches }),
       }),
-    [activeListIdForQuickAdd, isReady, lists, setPendingComplete, setPendingReview, tasks]
+    [activeListIdForQuickAdd, lists, setPendingComplete, setPendingReview, tasks]
   );
 
   const handleQuickAddSubmit = async (e: React.FormEvent) => {
@@ -208,8 +200,18 @@ const QuodoWorkspaceShell: React.FC = () => {
     }
   };
 
-  const iosShortcutUrl =
-    (import.meta.env.VITE_QUODO_IOS_SHORTCUT_URL as string | undefined) || undefined;
+  const iosShortcuts = useMemo<IosShortcutPreset[]>(() => {
+    const url = (import.meta.env.VITE_QUODO_IOS_SHORTCUT_URL as string | undefined)?.trim();
+    if (!url) return [];
+    return [
+      {
+        id: 'quodo-apple-intelligence',
+        title: 'Quodo AI Shortcut (Apple Intelligence)',
+        url,
+        siriPhraseHint: 'Add task to Quodo',
+      },
+    ];
+  }, []);
 
   const navItems: Array<{ key: ActiveNavigationKey; label: string; icon: React.ReactNode }> = [
     { key: 'today', label: t.nav.today, icon: <Sun className="h-4 w-4 text-amber-400" /> },
@@ -241,11 +243,13 @@ const QuodoWorkspaceShell: React.FC = () => {
     <AgentBridgeProvider
       appId="quodo"
       appName="Quodo"
-      iosShortcutUrl={iosShortcutUrl}
+      isReady={isReady && lists.length > 0}
+      iosShortcuts={iosShortcuts}
       actions={agentActions}
+      promptOptions={QUODO_PROMPT_OPTIONS}
+      enableDiagnostics={true}
       labels={AGENT_BRIDGE_LOCALES[locale]}
     >
-      <QuodoDeferredCommandFlusher ready={isReady && lists.length > 0} />
       <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         {/* Canary Environment Top Bar */}
         <div
@@ -256,8 +260,8 @@ const QuodoWorkspaceShell: React.FC = () => {
           {t.app.canaryNotice}
         </div>
 
-        {/* Incoming Shortcut Handoff Banner */}
-        <AgentHandoffBanner />
+        {/* Incoming Shortcut Handoff & Ingress Error Banner */}
+        <AgentIngressBanner />
 
         {/* Header */}
         <header className="sticky top-0 z-30 border-b border-zinc-200 bg-zinc-50/90 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/90">

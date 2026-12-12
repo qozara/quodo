@@ -277,6 +277,7 @@ export const SettingsModal: React.FC = () => {
           </div>
           <AgentSetupWizard
             labels={AGENT_BRIDGE_LOCALES[locale]}
+            showDiagnostics={true}
             onSampleTriggered={() => setIsSettingsOpen(false)}
           />
         </section>
