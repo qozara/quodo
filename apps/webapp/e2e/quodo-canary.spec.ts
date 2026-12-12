@@ -44,5 +44,22 @@ test.describe('Quodo Canary PWA End-to-End Flows', () => {
 
     await page.getByTestId('review-confirm-save-btn').click();
     await expect(page.getByText('Order espresso beans')).toBeVisible();
+
+    // Verify wrong-app #qozara_cmd displays visible AgentIngressBanner feedback
+    const wrongAppJson = JSON.stringify({
+      v: 1,
+      appId: 'quozen',
+      cmdId: `pw-e2e-wrong-${Date.now()}`,
+      action: 'add_expense',
+      payload: { amount: 15 },
+    });
+    await page.goto(`/#qozara_cmd=${toBase64Url(wrongAppJson)}`);
+    await expect(page.getByTestId('agent-ingress-banner')).toBeVisible();
+    await expect(page.getByTestId('agent-ingress-banner-message')).toContainText('quozen');
+
+    // Open Settings and verify Diagnostics drawer works cleanly in Canary
+    await page.getByTestId('btn-open-settings').click();
+    await page.getByTestId('agent-wizard-diagnostics-toggle').click();
+    await expect(page.getByTestId('agent-wizard-diagnostics-events')).toContainText('APP_ID_MISMATCH');
   });
 });

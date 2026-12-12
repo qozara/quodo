@@ -1,4 +1,8 @@
-import type { AgentActionDescriptor } from '@qozara/pwa-agent-bridge';
+import {
+  defineAgentAction,
+  type AgentActionDescriptor,
+  type AgentPromptOptions,
+} from '@qozara/pwa-agent-bridge';
 import { mapRawItemsToTaskDrafts, type RawExtractedTasksPayload } from '@quodo/ai-services';
 import {
   formatLocalDate,
@@ -9,8 +13,14 @@ import {
   type TaskList,
 } from '@quodo/domain-core';
 
+export const QUODO_PROMPT_OPTIONS: AgentPromptOptions = {
+  domainRules: [
+    'Use YYYY-MM-DD for dueDate when a relative day ("today", "tomorrow") is mentioned.',
+    'Choose listName from Inbox, Work, Personal, or Groceries unless the user specifies a custom list name.',
+  ],
+};
+
 export interface BuildQuodoAgentActionsParams {
-  isReady: boolean;
   lists: readonly TaskList[];
   tasks: readonly TaskItem[];
   defaultListId: string;
@@ -19,7 +29,6 @@ export interface BuildQuodoAgentActionsParams {
 }
 
 export function buildQuodoAgentActions({
-  isReady,
   lists,
   tasks,
   defaultListId,
@@ -29,7 +38,7 @@ export function buildQuodoAgentActions({
   const todayIso = formatLocalDate();
 
   return [
-    {
+    defineAgentAction<RawExtractedTasksPayload>({
       name: 'add_tasks',
       title: 'Add Tasks (Single or Batch)',
       description:
@@ -87,22 +96,14 @@ export function buildQuodoAgentActions({
           },
         ],
       },
-      execute: (payload, helpers) => {
-        if (!isReady || lists.length === 0) {
-          helpers.defer();
-          return;
-        }
-        const drafts = mapRawItemsToTaskDrafts(
-          payload as unknown as RawExtractedTasksPayload,
-          lists,
-          defaultListId
-        );
+      execute: (payload) => {
+        const drafts = mapRawItemsToTaskDrafts(payload, lists, defaultListId);
         if (drafts.length > 0) {
           onOpenBatchReview(drafts);
         }
       },
-    },
-    {
+    }),
+    defineAgentAction<{ taskQuery: string; listName?: string }>({
       name: 'complete_task',
       title: 'Complete Open Task',
       description:
@@ -116,11 +117,7 @@ export function buildQuodoAgentActions({
           listName: { type: 'string', maxLength: 100 },
         },
       },
-      execute: (payload, helpers) => {
-        if (!isReady || lists.length === 0) {
-          helpers.defer();
-          return;
-        }
+      execute: (payload) => {
         const query = String(payload.taskQuery ?? '').trim();
         const rawListName =
           typeof payload.listName === 'string' && payload.listName.trim()
@@ -136,6 +133,6 @@ export function buildQuodoAgentActions({
         }
         onOpenCompleteConfirm(query, matches);
       },
-    },
+    }),
   ];
 }
