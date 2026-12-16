@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { encodeAgentUrlHash } from '@qozara/pwa-agent-bridge';
 import { MockCloudSyncProvider } from '@quodo/cloud-providers';
@@ -21,6 +21,7 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
   afterEach(async () => {
     cleanup();
+    vi.restoreAllMocks();
     await db?.close();
   });
 
@@ -181,5 +182,46 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     const diagEvents = await screen.findByTestId('agent-wizard-diagnostics-events');
     expect(diagEvents.textContent).toContain('APP_ID_MISMATCH');
+  });
+
+  it('automatically ingests valid Qozara clipboard JSON on mount without any Paste button or clipboard toggle', async () => {
+    const clipboardJson = JSON.stringify({
+      v: 1,
+      appId: 'quodo',
+      cmdId: 'quodo-auto-clip-1',
+      action: 'add_tasks',
+      payload: {
+        items: [
+          {
+            title: 'Auto-pasted from Siri Shortcut',
+            priority: 'high',
+            listName: 'Inbox',
+          },
+        ],
+      },
+    });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        readText: vi.fn(async () => clipboardJson),
+        writeText,
+      },
+    });
+
+    render(<App dbOverride={db} />);
+
+    expect(screen.queryByTestId('agent-paste-btn')).toBeNull();
+
+    const reviewModal = await screen.findByTestId('batch-task-review-modal');
+    expect(reviewModal).toBeDefined();
+    fireEvent.click(screen.getByTestId('review-confirm-save-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Auto-pasted from Siri Shortcut')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByTestId('btn-open-settings'));
+    expect(screen.queryByTestId('agent-wizard-clipboard-toggle')).toBeNull();
   });
 });
