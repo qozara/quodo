@@ -9,16 +9,38 @@ function toBase64Url(json: string): string {
 }
 
 test.describe('Quodo Canary PWA End-to-End Flows', () => {
-  test('creates local tasks, switches views, and imports External AI Agent tasks via #qozara_cmd', async ({
+  test('creates local tasks, switches views, and imports External AI Agent tasks via #qozara_cmd and auto-clipboard', async ({
     page,
+    context,
   }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/');
     await expect(page.getByTestId('canary-banner')).toBeVisible();
+    await expect(page.getByTestId('agent-paste-btn')).toHaveCount(0);
 
     // Quick-add a task with inline tokens
     await page.getByTestId('quick-add-input').fill('Prepare Canary UAT checklist !high #Work');
     await page.getByTestId('quick-add-submit-btn').click();
     await expect(page.getByText('Prepare Canary UAT checklist')).toBeVisible();
+
+    // Verify automatic clipboard ingestion on focus (after 400ms mount debounce) without any Paste button
+    await page.waitForTimeout(450);
+    const clipboardJson = JSON.stringify({
+      v: 1,
+      appId: 'quodo',
+      cmdId: `pw-e2e-clip-${Date.now()}`,
+      action: 'add_tasks',
+      payload: {
+        items: [{ title: 'Auto clipboard task', priority: 'medium', listName: 'Inbox' }],
+      },
+    });
+    await page.evaluate(async (text) => {
+      await navigator.clipboard.writeText(text);
+      window.dispatchEvent(new Event('focus'));
+    }, clipboardJson);
+    await expect(page.getByTestId('batch-task-review-modal')).toBeVisible();
+    await page.getByTestId('review-confirm-save-btn').click();
+    await expect(page.getByText('Auto clipboard task')).toBeVisible();
 
     // Trigger incoming #qozara_cmd deep link from an external AI agent
     const envelopeJson = JSON.stringify({

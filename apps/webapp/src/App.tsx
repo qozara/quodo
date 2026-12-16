@@ -9,8 +9,6 @@ import {
   AGENT_BRIDGE_LOCALES,
   AgentBridgeProvider,
   AgentIngressBanner,
-  AgentPasteButton,
-  type IosShortcutPreset,
 } from '@qozara/pwa-agent-bridge';
 import { PwaUpdateBanner } from '@qozara/pwa-update';
 import { classifyAiError, QuodoTaskAiService } from '@quodo/ai-services';
@@ -200,18 +198,8 @@ const QuodoWorkspaceShell: React.FC = () => {
     }
   };
 
-  const iosShortcuts = useMemo<IosShortcutPreset[]>(() => {
-    const url = (import.meta.env.VITE_QUODO_IOS_SHORTCUT_URL as string | undefined)?.trim();
-    if (!url) return [];
-    return [
-      {
-        id: 'quodo-apple-intelligence',
-        title: 'Quodo AI Shortcut (Apple Intelligence)',
-        url,
-        siriPhraseHint: 'Add task to Quodo',
-      },
-    ];
-  }, []);
+  const iosShortcutUrl =
+    (import.meta.env.VITE_QUODO_IOS_SHORTCUT_URL as string | undefined)?.trim() || undefined;
 
   const navItems: Array<{ key: ActiveNavigationKey; label: string; icon: React.ReactNode }> = [
     { key: 'today', label: t.nav.today, icon: <Sun className="h-4 w-4 text-amber-400" /> },
@@ -244,7 +232,7 @@ const QuodoWorkspaceShell: React.FC = () => {
       appId="quodo"
       appName="Quodo"
       isReady={isReady && lists.length > 0}
-      iosShortcuts={iosShortcuts}
+      iosShortcutUrl={iosShortcutUrl}
       actions={agentActions}
       promptOptions={QUODO_PROMPT_OPTIONS}
       enableDiagnostics={true}
@@ -277,8 +265,6 @@ const QuodoWorkspaceShell: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <AgentPasteButton />
-
               <button
                 type="button"
                 data-testid="header-sync-pill"
@@ -426,7 +412,6 @@ const QuodoWorkspaceShell: React.FC = () => {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
                 <span>{t.quickAdd.hintTokens}</span>
-                <AgentPasteButton />
               </div>
               {aiError && (
                 <div
