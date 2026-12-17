@@ -9,6 +9,7 @@ import {
   AGENT_BRIDGE_LOCALES,
   AgentBridgeProvider,
   AgentIngressBanner,
+  AgentPasteButton,
 } from '@qozara/pwa-agent-bridge';
 import { PwaUpdateBanner } from '@qozara/pwa-update';
 import { classifyAiError, QuodoTaskAiService } from '@quodo/ai-services';
@@ -265,6 +266,8 @@ const QuodoWorkspaceShell: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
+              <AgentPasteButton />
+
               <button
                 type="button"
                 data-testid="header-sync-pill"
@@ -616,10 +619,11 @@ const QuodoWorkspaceShell: React.FC = () => {
             dismiss: t.pwaBanner.dismiss,
           }}
           classNames={{
-            root: 'fixed bottom-4 inset-x-4 mx-auto max-w-md z-40 rounded-2xl border border-amber-500/40 bg-zinc-900 p-4 text-zinc-100 shadow-2xl flex items-center justify-between gap-3',
+            root: 'fixed bottom-4 inset-x-4 mx-auto max-w-md z-40 rounded-2xl border border-amber-500/40 bg-white p-4 text-zinc-900 shadow-2xl flex items-center justify-between gap-3 dark:bg-zinc-900 dark:text-zinc-100',
             reloadButton:
               'rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400',
-            dismissButton: 'rounded-xl px-2 py-1.5 text-xs text-zinc-400 hover:text-zinc-100',
+            dismissButton:
+              'rounded-xl px-2 py-1.5 text-xs text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100',
           }}
         />
       </div>

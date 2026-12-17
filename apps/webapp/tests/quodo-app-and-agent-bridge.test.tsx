@@ -184,8 +184,8 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
     expect(diagEvents.textContent).toContain('APP_ID_MISMATCH');
   });
 
-  it('automatically ingests valid Qozara clipboard JSON on mount without any Paste button or clipboard toggle', async () => {
-    const clipboardJson = JSON.stringify({
+  it('supports automatic & manual AgentPasteButton clipboard ingestion and honors light/dark theme on Settings & Profile', async () => {
+    let clipboardJson = JSON.stringify({
       v: 1,
       appId: 'quodo',
       cmdId: 'quodo-auto-clip-1',
@@ -211,7 +211,8 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     render(<App dbOverride={db} />);
 
-    expect(screen.queryByTestId('agent-paste-btn')).toBeNull();
+    // Both automatic clipboard detection AND manual AgentPasteButton are active
+    expect(screen.getByTestId('agent-paste-btn')).toBeDefined();
 
     const reviewModal = await screen.findByTestId('batch-task-review-modal');
     expect(reviewModal).toBeDefined();
@@ -221,7 +222,44 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
       expect(screen.getByText('Auto-pasted from Siri Shortcut')).toBeDefined();
     });
 
+    // Clicking AgentPasteButton manually ingests a second command even within auto cooldown
+    clipboardJson = JSON.stringify({
+      action: 'add_tasks',
+      payload: {
+        items: [{ title: 'Manual paste button task', priority: 'medium', listName: 'Work' }],
+      },
+    });
+    fireEvent.click(screen.getByTestId('agent-paste-btn'));
+    await screen.findByTestId('batch-task-review-modal');
+    fireEvent.click(screen.getByTestId('review-confirm-save-btn'));
+    await waitFor(() => {
+      expect(screen.getByText('Manual paste button task')).toBeDefined();
+    });
+
+    // Open Settings -> toggle theme to Light & confirm Settings/Profile honor light & dark classes
     fireEvent.click(screen.getByTestId('btn-open-settings'));
     expect(screen.queryByTestId('agent-wizard-clipboard-toggle')).toBeNull();
+    fireEvent.change(screen.getByTestId('select-theme'), { target: { value: 'light' } });
+
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+      expect(document.documentElement.style.colorScheme).toBe('light');
+    });
+
+    const settingsSurface = screen.getByTestId('settings-modal').firstElementChild as HTMLElement;
+    expect(settingsSurface.className).toContain('bg-white');
+    expect(settingsSurface.className).toContain('dark:bg-zinc-950');
+
+    fireEvent.change(screen.getByTestId('select-theme'), { target: { value: 'dark' } });
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect(document.documentElement.style.colorScheme).toBe('dark');
+    });
+
+    fireEvent.click(screen.getByTestId('settings-close-btn'));
+    fireEvent.click(screen.getByTestId('btn-open-profile'));
+    const profileSurface = screen.getByTestId('profile-modal').firstElementChild as HTMLElement;
+    expect(profileSurface.className).toContain('bg-white');
+    expect(profileSurface.className).toContain('dark:bg-zinc-950');
   });
 });
