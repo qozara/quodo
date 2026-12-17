@@ -266,7 +266,12 @@ const QuodoWorkspaceShell: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <AgentPasteButton />
+              <AgentPasteButton
+                classNames={{
+                  button:
+                    'inline-flex items-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-300',
+                }}
+              />
 
               <button
                 type="button"
