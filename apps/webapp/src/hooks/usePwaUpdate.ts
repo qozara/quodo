@@ -4,7 +4,7 @@ import {
   resetPwaUpdateManager,
   usePwaUpdate as useBasePwaUpdate,
   type RegisterSWFn,
-} from '@qozara/pwa-update';
+} from '@qozara/pwa-kit/update';
 
 declare const __APP_VERSION__: string | undefined;
 

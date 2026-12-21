@@ -10,8 +10,14 @@ import {
   AgentBridgeProvider,
   AgentIngressBanner,
   AgentPasteButton,
-} from '@qozara/pwa-agent-bridge';
-import { PwaUpdateBanner } from '@qozara/pwa-update';
+} from '@qozara/pwa-kit/agent-bridge';
+import {
+  ConfirmDialogProvider,
+  PWA_SHELL_LOCALES,
+  PwaErrorBoundary,
+} from '@qozara/pwa-kit/shell';
+import { DatabaseRecoveryScreen, SyncStatusBadge } from '@qozara/pwa-kit/sync';
+import { PwaUpdateBanner } from '@qozara/pwa-kit/update';
 import { classifyAiError, QuodoTaskAiService } from '@quodo/ai-services';
 import { formatLocalDate, parseQuickTaskInput, type TaskItem } from '@quodo/domain-core';
 import {
@@ -19,7 +25,6 @@ import {
   Check,
   CheckCircle2,
   Circle,
-  Cloud,
   FlaskConical,
   FolderPlus,
   Inbox,
@@ -47,7 +52,11 @@ import {
 
 const QuodoWorkspaceShell: React.FC = () => {
   const {
+    dbInitError,
+    resetLocalDatabase,
     isReady,
+    isOnline,
+    lastSyncedAt,
     tasks,
     lists,
     userSettings,
@@ -58,6 +67,8 @@ const QuodoWorkspaceShell: React.FC = () => {
     setIsProfileOpen,
     setIsSettingsOpen,
     syncState,
+    connectGoogleDrive,
+    syncNow,
     addTask,
     toggleTask,
     toggleSubtask,
@@ -228,6 +239,16 @@ const QuodoWorkspaceShell: React.FC = () => {
             ? t.sync.error
             : t.sync.localOnly;
 
+  if (dbInitError) {
+    return (
+      <DatabaseRecoveryScreen
+        errorMessage={dbInitError.message}
+        onResetDatabase={resetLocalDatabase}
+        labels={PWA_SHELL_LOCALES[locale].recovery}
+      />
+    );
+  }
+
   return (
     <AgentBridgeProvider
       appId="quodo"
@@ -273,15 +294,30 @@ const QuodoWorkspaceShell: React.FC = () => {
                 }}
               />
 
-              <button
-                type="button"
-                data-testid="header-sync-pill"
-                onClick={() => setIsSettingsOpen(true)}
-                className="hidden items-center gap-1.5 rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs font-medium sm:inline-flex dark:border-zinc-800"
-              >
-                <Cloud className="h-3.5 w-3.5 text-sky-400" />
-                <span>{syncLabel}</span>
-              </button>
+              <SyncStatusBadge
+                testId="header-sync-pill"
+                state={syncState}
+                isOnline={isOnline}
+                locale={locale}
+                showLabel
+                providerName="Google Drive"
+                accountEmail={googleAuth?.user?.email}
+                lastSyncedAt={lastSyncedAt}
+                onForceSync={() => void syncNow()}
+                onReconnect={() => void connectGoogleDrive()}
+                onOpenStorageSettings={() => setIsSettingsOpen(true)}
+                labels={{
+                  ...PWA_SHELL_LOCALES[locale].sync,
+                  states: {
+                    ...PWA_SHELL_LOCALES[locale].sync.states,
+                    local: syncLabel,
+                    synced: t.sync.synced,
+                    syncing: t.sync.syncing,
+                    auth_failed: t.sync.authFailed,
+                    error: t.sync.error,
+                  },
+                }}
+              />
 
               <button
                 type="button"
@@ -650,9 +686,13 @@ export const App: React.FC<QuodoAppProps> = ({
     ((import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || '');
 
   const inner = (
-    <QuodoProvider dbOverride={dbOverride} syncProviderOverride={syncProviderOverride}>
-      <QuodoWorkspaceShell />
-    </QuodoProvider>
+    <PwaErrorBoundary>
+      <ConfirmDialogProvider>
+        <QuodoProvider dbOverride={dbOverride} syncProviderOverride={syncProviderOverride}>
+          <QuodoWorkspaceShell />
+        </QuodoProvider>
+      </ConfirmDialogProvider>
+    </PwaErrorBoundary>
   );
 
   if (resolvedClientId) {

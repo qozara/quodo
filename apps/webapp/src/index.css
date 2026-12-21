@@ -1,2 +1,39 @@
 @import "tailwindcss";
+@import "@qozara/pwa-kit/styles.css";
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Quodo Canary — Zinc + Canary Amber brand token mapping */
+:root {
+  --qozara-bg: #fafafa;
+  --qozara-surface: #ffffff;
+  --qozara-surface-elevated: #f4f4f5;
+  --qozara-fg: #18181b;
+  --qozara-muted: #52525b;
+  --qozara-border: #e4e4e7;
+  --qozara-accent: #b45309;
+  --qozara-accent-fg: #ffffff;
+  --qozara-danger: #b91c1c;
+  --qozara-danger-fg: #ffffff;
+  --qozara-warning: #b45309;
+  --qozara-warning-fg: #ffffff;
+  --qozara-success: #047857;
+  --qozara-success-fg: #ffffff;
+  --qozara-radius: 0.75rem;
+}
+
+.dark {
+  --qozara-bg: #09090b;
+  --qozara-surface: #18181b;
+  --qozara-surface-elevated: #27272a;
+  --qozara-fg: #f4f4f5;
+  --qozara-muted: #a1a1aa;
+  --qozara-border: #27272a;
+  --qozara-accent: #f59e0b;
+  --qozara-accent-fg: #09090b;
+  --qozara-danger: #f87171;
+  --qozara-danger-fg: #450a0a;
+  --qozara-warning: #fbbf24;
+  --qozara-warning-fg: #451a03;
+  --qozara-success: #34d399;
+  --qozara-success-fg: #022c22;
+}

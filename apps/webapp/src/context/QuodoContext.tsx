@@ -9,6 +9,8 @@ import React, {
 } from 'react';
 import { GOOGLE_DRIVE_BYOS_SCOPES } from '@qozara/google-auth';
 import { useOptionalGoogleAuthSession } from '@qozara/google-auth/react';
+import { useThemePreference } from '@qozara/pwa-kit/shell';
+import { useOnlineHeartbeat, useSyncOrchestrator } from '@qozara/pwa-kit/sync';
 import {
   QuodoGoogleCloudSyncProvider,
   type CloudSyncProvider,
@@ -57,7 +59,11 @@ export interface PendingCompleteState {
 
 export interface QuodoContextValue {
   db: QuodoDatabase | null;
+  dbInitError: Error | null;
+  resetLocalDatabase: () => Promise<void>;
   isReady: boolean;
+  isOnline: boolean;
+  lastSyncedAt: number | null;
   tasks: TaskItem[];
   lists: TaskList[];
   userSettings: QuodoUserSettings;
@@ -102,6 +108,7 @@ export function QuodoProvider({
 }: QuodoProviderProps) {
   const googleAuth = useOptionalGoogleAuthSession();
   const [db, setDb] = useState<QuodoDatabase | null>(dbOverride ?? null);
+  const [dbInitError, setDbInitError] = useState<Error | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [lists, setLists] = useState<TaskList[]>([]);
@@ -113,12 +120,28 @@ export function QuodoProvider({
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [syncState, setSyncState] = useState<UxSyncState>('local');
+  const [hasActiveSyncProvider, setHasActiveSyncProvider] = useState(
+    Boolean(syncProviderOverride?.isInitialized())
+  );
   const [pendingReview, setPendingReview] = useState<PendingBatchReviewState | null>(null);
   const [pendingComplete, setPendingComplete] = useState<PendingCompleteState | null>(null);
 
   const syncProviderRef = useRef<CloudSyncProvider | null>(syncProviderOverride ?? null);
-  const isSyncingRef = useRef(false);
-  const pendingTrailingSyncRef = useRef(false);
+  const isTestEnv =
+    typeof process !== 'undefined' &&
+    (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test');
+
+  const { isOnline } = useOnlineHeartbeat({
+    intervalMs: isTestEnv ? 0 : 30_000,
+    enabled: !isTestEnv,
+  });
+
+  // Apply light/dark/system theme via shared @qozara/pwa-kit/shell hook
+  useThemePreference({
+    value: userSettings.theme,
+    lightThemeColor: '#fafafa',
+    darkThemeColor: '#09090b',
+  });
 
   // Initialize RxDB & reactive subscriptions
   useEffect(() => {
@@ -126,48 +149,55 @@ export function QuodoProvider({
     const subs: Array<{ unsubscribe: () => void }> = [];
 
     const boot = async () => {
-      const instance = dbOverride ?? (await getSharedQuodoDatabase());
-      if (cancelled) return;
-      setDb(instance);
+      try {
+        const instance = dbOverride ?? (await getSharedQuodoDatabase());
+        if (cancelled) return;
+        setDbInitError(null);
+        setDb(instance);
 
-      const seen = new Set<'lists' | 'tasks' | 'settings'>();
-      const markHydrated = (part: 'lists' | 'tasks' | 'settings') => {
-        seen.add(part);
-        if (!cancelled && seen.size === 3) {
-          setIsHydrated(true);
-        }
-      };
-
-      subs.push(
-        instance.collections.lists.find().$.subscribe((docs) => {
-          const items = docs
-            .map((d) => d.toJSON() as TaskList)
-            .filter((l) => !l._deleted)
-            .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt - b.createdAt);
-          setLists(items);
-          markHydrated('lists');
-        })
-      );
-
-      subs.push(
-        instance.collections.tasks.find().$.subscribe((docs) => {
-          const items = docs
-            .map((d) => d.toJSON() as TaskItem)
-            .filter((t) => !t._deleted)
-            .sort((a, b) => b.createdAt - a.createdAt);
-          setTasks(items);
-          markHydrated('tasks');
-        })
-      );
-
-      subs.push(
-        instance.collections.user_settings.findOne('default').$.subscribe((doc) => {
-          if (doc) {
-            setUserSettings(doc.toJSON() as QuodoUserSettings);
+        const seen = new Set<'lists' | 'tasks' | 'settings'>();
+        const markHydrated = (part: 'lists' | 'tasks' | 'settings') => {
+          seen.add(part);
+          if (!cancelled && seen.size === 3) {
+            setIsHydrated(true);
           }
-          markHydrated('settings');
-        })
-      );
+        };
+
+        subs.push(
+          instance.collections.lists.find().$.subscribe((docs) => {
+            const items = docs
+              .map((d) => d.toJSON() as TaskList)
+              .filter((l) => !l._deleted)
+              .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt - b.createdAt);
+            setLists(items);
+            markHydrated('lists');
+          })
+        );
+
+        subs.push(
+          instance.collections.tasks.find().$.subscribe((docs) => {
+            const items = docs
+              .map((d) => d.toJSON() as TaskItem)
+              .filter((t) => !t._deleted)
+              .sort((a, b) => b.createdAt - a.createdAt);
+            setTasks(items);
+            markHydrated('tasks');
+          })
+        );
+
+        subs.push(
+          instance.collections.user_settings.findOne('default').$.subscribe((doc) => {
+            if (doc) {
+              setUserSettings(doc.toJSON() as QuodoUserSettings);
+            }
+            markHydrated('settings');
+          })
+        );
+      } catch (err) {
+        if (!cancelled) {
+          setDbInitError(err instanceof Error ? err : new Error('Failed to open local database'));
+        }
+      }
     };
 
     void boot();
@@ -177,41 +207,29 @@ export function QuodoProvider({
     };
   }, [dbOverride]);
 
-  // Apply light/dark/system theme class & colorScheme to documentElement
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const root = document.documentElement;
-    const mediaQuery =
-      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-        ? window.matchMedia('(prefers-color-scheme: dark)')
-        : null;
+  const resetLocalDatabase = useCallback(async () => {
+    try {
+      if (db) {
+        await db.remove();
+      } else if (typeof indexedDB !== 'undefined') {
+        await new Promise<void>((resolve) => {
+          const req = indexedDB.deleteDatabase('quodo_canary_v1');
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+          req.onblocked = () => resolve();
+        });
+      }
+    } finally {
+      if (typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
+        window.location.reload();
+      }
+    }
+  }, [db]);
 
-    const applyTheme = () => {
-      const prefersDark = mediaQuery?.matches ?? false;
-      const useDark =
-        userSettings.theme === 'dark' || (userSettings.theme === 'system' && prefersDark);
-      root.classList.toggle('dark', useDark);
-      root.style.colorScheme = useDark ? 'dark' : 'light';
-    };
-
-    applyTheme();
-    if (userSettings.theme !== 'system' || !mediaQuery) return;
-
-    mediaQuery.addEventListener?.('change', applyTheme);
-    return () => {
-      mediaQuery.removeEventListener?.('change', applyTheme);
-    };
-  }, [userSettings.theme]);
-
-  const executeSync = useCallback(async () => {
+  const runSyncPass = useCallback(async () => {
     if (!db || !syncProviderRef.current || !syncProviderRef.current.isInitialized()) {
       return;
     }
-    if (isSyncingRef.current) {
-      pendingTrailingSyncRef.current = true;
-      return;
-    }
-    isSyncingRef.current = true;
     setSyncState('syncing');
     try {
       await syncQuodoDatabaseWithRemote(db, syncProviderRef.current);
@@ -219,21 +237,30 @@ export function QuodoProvider({
     } catch {
       const providerStatus = syncProviderRef.current.getStatus();
       setSyncState(providerStatus === 'auth_failed' ? 'auth_failed' : 'error');
-    } finally {
-      isSyncingRef.current = false;
-      if (pendingTrailingSyncRef.current) {
-        pendingTrailingSyncRef.current = false;
-        void executeSync();
-      }
     }
   }, [db]);
+
+  const { lastSyncedAt, triggerSync } = useSyncOrchestrator({
+    lockName: 'quodo_sync_lock',
+    syncFn: runSyncPass,
+    enabled: hasActiveSyncProvider && !isTestEnv,
+    isOnline,
+    pollIntervalMs: isTestEnv ? 0 : 60_000,
+    canRun: () => Boolean(db && syncProviderRef.current?.isInitialized()),
+  });
+
+  const executeSync = useCallback(async () => {
+    await triggerSync();
+  }, [triggerSync]);
 
   // Auto-restore Google Drive provider if active_cloud_provider is configured
   useEffect(() => {
     if (!db) return;
     if (syncProviderOverride) {
       syncProviderRef.current = syncProviderOverride;
-      if (syncProviderOverride.isInitialized()) {
+      const initialized = syncProviderOverride.isInitialized();
+      setHasActiveSyncProvider(initialized);
+      if (initialized) {
         void executeSync();
       }
       return;
@@ -241,6 +268,7 @@ export function QuodoProvider({
 
     if (userSettings.active_cloud_provider !== 'google-drive-sheets') {
       syncProviderRef.current = null;
+      setHasActiveSyncProvider(false);
       setSyncState('local');
       return;
     }
@@ -248,11 +276,13 @@ export function QuodoProvider({
     const validDriveToken = googleAuth?.getValidAccessToken(GOOGLE_DRIVE_BYOS_SCOPES) ?? null;
     if (!validDriveToken) {
       syncProviderRef.current = null;
+      setHasActiveSyncProvider(false);
       setSyncState('auth_failed');
       return;
     }
 
     if (syncProviderRef.current?.isInitialized()) {
+      setHasActiveSyncProvider(true);
       return;
     }
 
@@ -278,11 +308,13 @@ export function QuodoProvider({
       .then(() => {
         if (cancelled) return;
         syncProviderRef.current = provider;
+        setHasActiveSyncProvider(true);
         return executeSync();
       })
       .catch(() => {
         if (!cancelled) {
           syncProviderRef.current = null;
+          setHasActiveSyncProvider(false);
           setSyncState('auth_failed');
         }
       });
@@ -332,12 +364,14 @@ export function QuodoProvider({
       userPicture: session.user?.picture,
     });
     syncProviderRef.current = provider;
+    setHasActiveSyncProvider(true);
     await updateUserSettings({ active_cloud_provider: 'google-drive-sheets' });
   }, [googleAuth, updateUserSettings]);
 
   // Decoupled disconnect: stops Drive replication while keeping Qozara Cloud AI signed in!
   const disconnectCloudStorage = useCallback(async () => {
     syncProviderRef.current = null;
+    setHasActiveSyncProvider(false);
     setSyncState('local');
     if (!db) return;
     const existing = await db.collections.user_settings.findOne('default').exec();
@@ -508,7 +542,11 @@ export function QuodoProvider({
   const value = useMemo<QuodoContextValue>(
     () => ({
       db,
+      dbInitError,
+      resetLocalDatabase,
       isReady: db !== null && isHydrated,
+      isOnline,
+      lastSyncedAt,
       tasks,
       lists,
       userSettings,
@@ -545,16 +583,20 @@ export function QuodoProvider({
       addTask,
       connectGoogleDrive,
       db,
+      dbInitError,
       deleteTask,
       disconnectCloudStorage,
       executeSync,
       isHydrated,
+      isOnline,
       isProfileOpen,
       isSettingsOpen,
+      lastSyncedAt,
       lists,
       locale,
       pendingComplete,
       pendingReview,
+      resetLocalDatabase,
       syncState,
       t,
       tasks,

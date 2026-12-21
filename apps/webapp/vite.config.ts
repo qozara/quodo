@@ -6,7 +6,7 @@ import {
   qozaraPwaVersionPlugin,
   PWA_VERSION_GLOB_IGNORES,
   createAgentManifestFields,
-} from '@qozara/pwa-vite';
+} from '@qozara/pwa-kit/vite';
 import path from 'path';
 
 export default defineConfig(({ mode }) => {
