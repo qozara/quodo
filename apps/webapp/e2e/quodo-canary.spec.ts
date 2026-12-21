@@ -85,8 +85,25 @@ test.describe('Quodo Canary PWA End-to-End Flows', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('header-sync-pill-inspector')).not.toBeVisible();
 
-    // Open Settings, verify light theme applies real computed light colors, and verify DiagnosticsDrawer
+    // Open Settings, verify status-only UserIdentityCard (no ambiguous sign-in), collapsible accordions, and no flexbox clipping
     await page.getByTestId('btn-open-settings').click();
+    await expect(page.getByTestId('qzs-user-identity-card-signin')).toHaveCount(0);
+
+    for (const section of [
+      'appearance-section',
+      'storage-section',
+      'ai-section',
+      'agent-bridge-section',
+      'about-section',
+    ]) {
+      await page.getByTestId(`${section}-toggle`).click();
+    }
+
+    const clippedCount = await page.locator('.qzs-section').evaluateAll((els) =>
+      els.filter((el) => el.scrollHeight > el.clientHeight + 2).length,
+    );
+    expect(clippedCount).toBe(0);
+
     await page.getByTestId('appearance-section-theme-light').click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
     const settingsBg = await page

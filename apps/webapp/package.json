@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@qozara/google-auth": "^1.0.2",
-    "@qozara/pwa-kit": "^1.0.1",
+    "@qozara/pwa-kit": "^1.0.2",
     "@quodo/ai-services": "*",
     "@quodo/cloud-providers": "*",
     "@quodo/domain-core": "*",

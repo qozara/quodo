@@ -47,6 +47,7 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     // Open Settings and switch locale to Spanish ('es')
     fireEvent.click(screen.getByTestId('btn-open-settings'));
+    fireEvent.click(screen.getByTestId('appearance-section-toggle'));
     fireEvent.change(screen.getByTestId('appearance-section-locale'), { target: { value: 'es' } });
 
     await waitFor(() => {
@@ -131,6 +132,7 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     // Open Settings -> External AI Agents & Shortcuts -> Try Sample Action
     fireEvent.click(screen.getByTestId('btn-open-settings'));
+    fireEvent.click(screen.getByTestId('agent-bridge-section-toggle'));
     fireEvent.click(screen.getByTestId('agent-wizard-self-test-toggle'));
     fireEvent.click(screen.getByTestId('agent-wizard-self-test-btn'));
 
@@ -178,6 +180,7 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     // Open Settings -> toggle DiagnosticsDrawer and verify APP_ID_MISMATCH was captured
     fireEvent.click(screen.getByTestId('btn-open-settings'));
+    fireEvent.click(screen.getByTestId('agent-bridge-section-toggle'));
     fireEvent.click(screen.getByTestId('agent-wizard-diagnostics-toggle'));
 
     const diagEvents = await screen.findByTestId('agent-wizard-diagnostics-events');
@@ -238,7 +241,10 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     // Open Settings -> toggle theme to Light & confirm Settings/Profile honor light & dark classes
     fireEvent.click(screen.getByTestId('btn-open-settings'));
+    expect(screen.queryByTestId('qzs-user-identity-card-signin')).toBeNull();
+    fireEvent.click(screen.getByTestId('agent-bridge-section-toggle'));
     expect(screen.queryByTestId('agent-wizard-clipboard-toggle')).toBeNull();
+    fireEvent.click(screen.getByTestId('appearance-section-toggle'));
     fireEvent.click(screen.getByTestId('appearance-section-theme-light'));
 
     await waitFor(() => {

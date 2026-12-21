@@ -95,13 +95,13 @@ export const SettingsModal: React.FC = () => {
         name={googleAuth?.user?.name}
         email={googleAuth?.user?.email}
         avatarUrl={googleAuth?.user?.picture}
-        isConnected={isGoogleSignedIn}
-        onSignIn={googleAuth ? () => void runSafeAction(() => googleAuth.signInForIdentity()) : undefined}
-        onSignOut={googleAuth ? () => googleAuth.signOut() : undefined}
+        isConnected={isDriveConnected}
         labels={shellLabels.identity}
       />
 
       <AppearanceLanguageSection
+        collapsible
+        defaultOpen={false}
         theme={userSettings.theme}
         onThemeChange={(theme) => void updateUserSettings({ theme })}
         locale={userSettings.locale}
@@ -122,6 +122,8 @@ export const SettingsModal: React.FC = () => {
       />
 
       <StorageConnectionSection
+        collapsible
+        defaultOpen={false}
         providers={[
           {
             id: 'google-drive-sheets',
@@ -165,6 +167,8 @@ export const SettingsModal: React.FC = () => {
       />
 
       <AiIntelligenceSection
+        collapsible
+        defaultOpen={false}
         provider={userSettings.aiProvider as AiProviderMode}
         onProviderChange={(aiProvider) =>
           void updateUserSettings({ aiProvider: aiProvider as QuodoAiProviderPreference })
@@ -213,6 +217,8 @@ export const SettingsModal: React.FC = () => {
       />
 
       <SettingsSection
+        collapsible
+        defaultOpen={false}
         title={t.settings.agentBridgeSection}
         icon={<Sparkles className="h-4 w-4 text-amber-500 dark:text-amber-400" />}
         testId="agent-bridge-section"
@@ -225,6 +231,8 @@ export const SettingsModal: React.FC = () => {
       </SettingsSection>
 
       <AboutUpdatesSection
+        collapsible
+        defaultOpen={false}
         appName={`${t.app.name} (${t.app.canaryBadge})`}
         appId="quodo"
         version={getQuodoAppVersion()}
