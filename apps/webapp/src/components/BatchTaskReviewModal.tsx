@@ -46,21 +46,21 @@ export const BatchTaskReviewModal: React.FC = () => {
       data-testid="batch-task-review-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-zinc-100 shadow-2xl">
+      <div className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <span className="mb-1 inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-400">
+            <span className="mb-1 inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
               <Sparkles className="h-3 w-3" />
               {badgeLabel}
             </span>
             <h2 className="text-lg font-bold">{t.reviewModal.batchTitle}</h2>
-            <p className="text-xs text-zinc-400">{t.reviewModal.batchSubtitle}</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t.reviewModal.batchSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={() => setPendingReview(null)}
             aria-label={t.reviewModal.cancelBtn}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+            className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
           >
             <X className="h-4 w-4" />
           </button>
@@ -71,20 +71,20 @@ export const BatchTaskReviewModal: React.FC = () => {
             <div
               key={idx}
               data-testid={`review-draft-item-${idx}`}
-              className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900/70 p-3"
+              className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/70"
             >
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   value={draft.title}
                   onChange={(e) => updateDraft(idx, { title: e.target.value })}
-                  className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-sm font-medium focus:border-amber-500 focus:outline-hidden"
+                  className="flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm font-medium focus:border-amber-500 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-950"
                 />
                 <button
                   type="button"
                   aria-label={t.reviewModal.removeDraftAria}
                   onClick={() => removeDraft(idx)}
-                  className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-500/15 hover:text-rose-400"
+                  className="rounded-lg p-1.5 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-400"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -95,7 +95,7 @@ export const BatchTaskReviewModal: React.FC = () => {
                   aria-label="List"
                   value={draft.listId}
                   onChange={(e) => updateDraft(idx, { listId: e.target.value })}
-                  className="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1"
+                  className="rounded-md border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-950"
                 >
                   {lists.map((l) => (
                     <option key={l.id} value={l.id}>
@@ -110,7 +110,7 @@ export const BatchTaskReviewModal: React.FC = () => {
                   onChange={(e) =>
                     updateDraft(idx, { priority: e.target.value as TaskPriority })
                   }
-                  className="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1"
+                  className="rounded-md border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-950"
                 >
                   <option value="low">{t.tasks.priorityLow}</option>
                   <option value="medium">{t.tasks.priorityMedium}</option>
@@ -124,12 +124,12 @@ export const BatchTaskReviewModal: React.FC = () => {
                   onChange={(e) =>
                     updateDraft(idx, { dueDate: e.target.value || undefined })
                   }
-                  className="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1"
+                  className="rounded-md border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-950"
                 />
               </div>
 
               {draft.subtasks.length > 0 && (
-                <ul className="space-y-0.5 pl-2 text-xs text-zinc-400">
+                <ul className="space-y-0.5 pl-2 text-xs text-zinc-500 dark:text-zinc-400">
                   {draft.subtasks.map((s) => (
                     <li key={s.id}>• {s.title}</li>
                   ))}
@@ -139,12 +139,12 @@ export const BatchTaskReviewModal: React.FC = () => {
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-end gap-2 border-t border-zinc-800 pt-3">
+        <div className="mt-4 flex items-center justify-end gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <button
             type="button"
             data-testid="review-cancel-btn"
             onClick={() => setPendingReview(null)}
-            className="rounded-xl border border-zinc-700 px-3.5 py-2 text-xs font-semibold hover:bg-zinc-800"
+            className="rounded-xl border border-zinc-300 px-3.5 py-2 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
           >
             {t.reviewModal.cancelBtn}
           </button>

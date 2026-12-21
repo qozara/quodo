@@ -177,17 +177,30 @@ export function QuodoProvider({
     };
   }, [dbOverride]);
 
-  // Apply light/dark/system theme class to documentElement
+  // Apply light/dark/system theme class & colorScheme to documentElement
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    const prefersDark =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const useDark =
-      userSettings.theme === 'dark' || (userSettings.theme === 'system' && prefersDark);
-    root.classList.toggle('dark', useDark);
+    const mediaQuery =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+
+    const applyTheme = () => {
+      const prefersDark = mediaQuery?.matches ?? false;
+      const useDark =
+        userSettings.theme === 'dark' || (userSettings.theme === 'system' && prefersDark);
+      root.classList.toggle('dark', useDark);
+      root.style.colorScheme = useDark ? 'dark' : 'light';
+    };
+
+    applyTheme();
+    if (userSettings.theme !== 'system' || !mediaQuery) return;
+
+    mediaQuery.addEventListener?.('change', applyTheme);
+    return () => {
+      mediaQuery.removeEventListener?.('change', applyTheme);
+    };
   }, [userSettings.theme]);
 
   const executeSync = useCallback(async () => {

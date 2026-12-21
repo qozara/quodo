@@ -16,7 +16,7 @@ test.describe('Quodo Canary PWA End-to-End Flows', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/');
     await expect(page.getByTestId('canary-banner')).toBeVisible();
-    await expect(page.getByTestId('agent-paste-btn')).toHaveCount(0);
+    await expect(page.getByTestId('agent-paste-btn')).toBeVisible();
 
     // Quick-add a task with inline tokens
     await page.getByTestId('quick-add-input').fill('Prepare Canary UAT checklist !high #Work');
@@ -79,9 +79,23 @@ test.describe('Quodo Canary PWA End-to-End Flows', () => {
     await expect(page.getByTestId('agent-ingress-banner')).toBeVisible();
     await expect(page.getByTestId('agent-ingress-banner-message')).toContainText('quozen');
 
-    // Open Settings and verify Diagnostics drawer works cleanly in Canary
+    // Open Settings, verify light theme applies real computed light colors, and verify DiagnosticsDrawer
     await page.getByTestId('btn-open-settings').click();
+    await page.getByTestId('select-theme').selectOption('light');
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    const settingsBg = await page
+      .locator('[data-testid="settings-modal"] > div')
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(settingsBg).toBe('rgb(255, 255, 255)');
+
     await page.getByTestId('agent-wizard-diagnostics-toggle').click();
     await expect(page.getByTestId('agent-wizard-diagnostics-events')).toContainText('APP_ID_MISMATCH');
+
+    await page.getByTestId('settings-close-btn').click();
+    await page.getByTestId('btn-open-profile').click();
+    const profileBg = await page
+      .locator('[data-testid="profile-modal"] > div')
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(profileBg).toBe('rgb(255, 255, 255)');
   });
 });

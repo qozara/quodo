@@ -68,11 +68,11 @@ export const SettingsModal: React.FC = () => {
       data-testid="settings-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
     >
-      <div className="max-h-[90vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-zinc-100 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+      <div className="max-h-[90vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
+        <div className="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-bold">{t.settings.title}</h2>
-            <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-400">
+            <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-700 dark:text-amber-400">
               {t.app.canaryBadge}
             </span>
           </div>
@@ -81,7 +81,7 @@ export const SettingsModal: React.FC = () => {
             data-testid="settings-close-btn"
             onClick={() => setIsSettingsOpen(false)}
             aria-label={t.settings.closeBtn}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800"
+            className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
           >
             <X className="h-4 w-4" />
           </button>
@@ -90,21 +90,21 @@ export const SettingsModal: React.FC = () => {
         {settingsError && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300"
+            className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300"
           >
             {settingsError}
           </div>
         )}
 
         {/* 1. Appearance & Language */}
-        <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+        <section className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
           <div className="flex items-center gap-2 text-sm font-semibold">
-            <Palette className="h-4 w-4 text-amber-400" />
+            <Palette className="h-4 w-4 text-amber-500 dark:text-amber-400" />
             <span>{t.settings.appearanceSection}</span>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.settings.themeLabel}</span>
+              <span className="text-zinc-600 dark:text-zinc-400">{t.settings.themeLabel}</span>
               <select
                 data-testid="select-theme"
                 value={userSettings.theme}
@@ -113,7 +113,7 @@ export const SettingsModal: React.FC = () => {
                     theme: e.target.value as 'light' | 'dark' | 'system',
                   })
                 }
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
               >
                 <option value="dark">{t.settings.themeDark}</option>
                 <option value="light">{t.settings.themeLight}</option>
@@ -122,7 +122,7 @@ export const SettingsModal: React.FC = () => {
             </label>
 
             <label className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.settings.languageLabel}</span>
+              <span className="text-zinc-600 dark:text-zinc-400">{t.settings.languageLabel}</span>
               <select
                 data-testid="select-locale"
                 value={userSettings.locale}
@@ -131,7 +131,7 @@ export const SettingsModal: React.FC = () => {
                     locale: e.target.value as 'en' | 'es' | 'system',
                   })
                 }
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
               >
                 <option value="en">{t.settings.langEn}</option>
                 <option value="es">{t.settings.langEs}</option>
@@ -142,17 +142,17 @@ export const SettingsModal: React.FC = () => {
         </section>
 
         {/* 2. Cloud Storage Sync */}
-        <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+        <section className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <Cloud className="h-4 w-4 text-sky-400" />
+              <Cloud className="h-4 w-4 text-sky-500 dark:text-sky-400" />
               <span>{t.settings.storageSection}</span>
             </div>
-            <span className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300">
+            <span className="rounded bg-zinc-200 px-2 py-0.5 text-[11px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
               {syncState}
             </span>
           </div>
-          <p className="text-xs text-zinc-400">{t.sync.driveDesc}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{t.sync.driveDesc}</p>
           {userSettings.active_cloud_provider === 'google-drive-sheets' ? (
             <div className="flex flex-wrap gap-2">
               <button
@@ -168,7 +168,7 @@ export const SettingsModal: React.FC = () => {
                 type="button"
                 data-testid="btn-disconnect-drive"
                 onClick={() => void disconnectCloudStorage()}
-                className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-semibold hover:bg-zinc-800"
+                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
               >
                 {t.sync.disconnectDriveBtn}
               </button>
@@ -186,12 +186,12 @@ export const SettingsModal: React.FC = () => {
         </section>
 
         {/* 3. Qozara Intelligence (In-App AI) */}
-        <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+        <section className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
           <div className="flex items-center gap-2 text-sm font-semibold">
-            <Cpu className="h-4 w-4 text-purple-400" />
+            <Cpu className="h-4 w-4 text-purple-500 dark:text-purple-400" />
             <span>{t.ai.sectionTitle}</span>
           </div>
-          <p className="text-xs text-zinc-400">{t.ai.sectionDesc}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{t.ai.sectionDesc}</p>
 
           <select
             data-testid="select-ai-provider"
@@ -201,7 +201,7 @@ export const SettingsModal: React.FC = () => {
                 aiProvider: e.target.value as QuodoAiProviderPreference,
               })
             }
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-xs"
+            className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
           >
             <option value="cloud">{t.ai.modeCloud}</option>
             <option value="byok">{t.ai.modeByok}</option>
@@ -210,10 +210,10 @@ export const SettingsModal: React.FC = () => {
           </select>
 
           {userSettings.aiProvider === 'cloud' && googleAuth && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-950 p-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white p-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950">
               <div>
                 <div className="font-semibold">{t.ai.googleAccountLabel}</div>
-                <div className="text-zinc-400">
+                <div className="text-zinc-500 dark:text-zinc-400">
                   {googleAuth.user?.email ?? t.ai.errorAuthRequired}
                 </div>
               </div>
@@ -222,7 +222,7 @@ export const SettingsModal: React.FC = () => {
                   type="button"
                   data-testid="btn-ai-google-signout"
                   onClick={() => googleAuth.signOut()}
-                  className="rounded-md border border-zinc-700 px-2.5 py-1 hover:bg-zinc-800"
+                  className="rounded-md border border-zinc-300 px-2.5 py-1 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
                 >
                   {t.ai.signOutGoogleBtn}
                 </button>
@@ -245,7 +245,7 @@ export const SettingsModal: React.FC = () => {
                 <select
                   value={byokProvider}
                   onChange={(e) => setByokProvider(e.target.value)}
-                  className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5"
+                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                 >
                   <option value="gemini">Gemini</option>
                   <option value="openai">OpenAI</option>
@@ -255,7 +255,7 @@ export const SettingsModal: React.FC = () => {
                   value={rawApiKey}
                   onChange={(e) => setRawApiKey(e.target.value)}
                   placeholder={t.ai.byokKeyPlaceholder}
-                  className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5"
+                  className="flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                 />
               </div>
               <button
@@ -270,8 +270,8 @@ export const SettingsModal: React.FC = () => {
         </section>
 
         {/* 4. External AI Agents & Shortcuts (@qozara/pwa-agent-bridge) */}
-        <section className="rounded-xl border border-amber-500/25 bg-zinc-900/60 p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-400">
+        <section className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] p-4 dark:border-amber-500/25 dark:bg-zinc-900/60">
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
             <Sparkles className="h-4 w-4" />
             <span>{t.settings.agentBridgeSection}</span>
           </div>
@@ -283,10 +283,10 @@ export const SettingsModal: React.FC = () => {
         </section>
 
         {/* 5. Canary About & App Updates (@qozara/pwa-update) */}
-        <section className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-xs">
+        <section className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-xs dark:border-zinc-800 dark:bg-zinc-900/50">
           <div className="font-semibold">{t.settings.aboutSection}</div>
-          <p className="text-zinc-400">{t.app.canaryNotice}</p>
-          <div className="flex gap-4 text-[11px] text-zinc-400 underline">
+          <p className="text-zinc-600 dark:text-zinc-400">{t.app.canaryNotice}</p>
+          <div className="flex gap-4 text-[11px] text-zinc-600 underline dark:text-zinc-400">
             <a
               href="https://qozara.org/legal/quodo/privacy.html"
               target="_blank"
@@ -316,9 +316,9 @@ export const SettingsModal: React.FC = () => {
               error: t.settings.updateError,
             }}
             classNames={{
-              root: 'mt-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800',
+              root: 'mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-2 dark:border-zinc-800',
               checkButton:
-                'rounded-lg border border-zinc-700 px-3 py-1.5 font-semibold hover:bg-zinc-800',
+                'rounded-lg border border-zinc-300 px-3 py-1.5 font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800',
               updateButton:
                 'rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-zinc-950 hover:bg-amber-400',
             }}
