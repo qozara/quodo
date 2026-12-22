@@ -214,8 +214,8 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     render(<App dbOverride={db} />);
 
-    // Both automatic clipboard detection AND manual AgentPasteButton are active
-    expect(screen.getByTestId('agent-paste-btn')).toBeDefined();
+    // Paste button is hidden by default until toggled on inside Settings
+    expect(screen.queryByTestId('agent-paste-btn')).toBeNull();
 
     const reviewModal = await screen.findByTestId('batch-task-review-modal');
     expect(reviewModal).toBeDefined();
@@ -224,6 +224,13 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
     await waitFor(() => {
       expect(screen.getByText('Auto-pasted from Siri Shortcut')).toBeDefined();
     });
+
+    // Enable AgentPasteButton via Settings -> External AI Agents & Shortcuts toggle
+    fireEvent.click(screen.getByTestId('btn-open-settings'));
+    fireEvent.click(screen.getByTestId('agent-bridge-section-toggle'));
+    fireEvent.click(screen.getByTestId('agent-paste-button-toggle'));
+    fireEvent.click(screen.getByTestId('settings-modal-close'));
+    expect(screen.getByTestId('agent-paste-btn')).toBeDefined();
 
     // Clicking AgentPasteButton manually ingests a second command even within auto cooldown
     clipboardJson = JSON.stringify({
@@ -242,7 +249,7 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
     // Open Settings -> toggle theme to Light & confirm Settings/Profile honor light & dark classes
     fireEvent.click(screen.getByTestId('btn-open-settings'));
     expect(screen.queryByTestId('qzs-user-identity-card-signin')).toBeNull();
-    fireEvent.click(screen.getByTestId('agent-bridge-section-toggle'));
+    // Agent section is already open from toggling the paste button above
     expect(screen.queryByTestId('agent-wizard-clipboard-toggle')).toBeNull();
     fireEvent.click(screen.getByTestId('appearance-section-toggle'));
     fireEvent.click(screen.getByTestId('appearance-section-theme-light'));
