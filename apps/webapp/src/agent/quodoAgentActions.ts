@@ -2,7 +2,7 @@ import {
   defineAgentAction,
   type AgentActionDescriptor,
   type AgentPromptOptions,
-} from '@qozara/pwa-agent-bridge';
+} from '@qozara/pwa-kit/agent-bridge';
 import { mapRawItemsToTaskDrafts, type RawExtractedTasksPayload } from '@quodo/ai-services';
 import {
   formatLocalDate,

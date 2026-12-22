@@ -11,8 +11,7 @@
   },
   "dependencies": {
     "@qozara/google-auth": "^1.0.2",
-    "@qozara/pwa-agent-bridge": "^3.2.1",
-    "@qozara/pwa-update": "^1.0.3",
+    "@qozara/pwa-kit": "^1.0.2",
     "@quodo/ai-services": "*",
     "@quodo/cloud-providers": "*",
     "@quodo/domain-core": "*",
@@ -26,7 +25,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@qozara/pwa-vite": "^1.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

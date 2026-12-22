@@ -4,7 +4,7 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
-import { encodeAgentUrlHash } from '@qozara/pwa-agent-bridge';
+import { encodeAgentUrlHash } from '@qozara/pwa-kit/agent-bridge';
 import { MockCloudSyncProvider } from '@quodo/cloud-providers';
 import { App } from '../src/App.js';
 import { createQuodoDatabase, type QuodoDatabase } from '../src/db/rxdb.js';
@@ -47,7 +47,8 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     // Open Settings and switch locale to Spanish ('es')
     fireEvent.click(screen.getByTestId('btn-open-settings'));
-    fireEvent.change(screen.getByTestId('select-locale'), { target: { value: 'es' } });
+    fireEvent.click(screen.getByTestId('appearance-section-toggle'));
+    fireEvent.change(screen.getByTestId('appearance-section-locale'), { target: { value: 'es' } });
 
     await waitFor(() => {
       expect(screen.getByText('Ajustes')).toBeDefined();
@@ -131,6 +132,7 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     // Open Settings -> External AI Agents & Shortcuts -> Try Sample Action
     fireEvent.click(screen.getByTestId('btn-open-settings'));
+    fireEvent.click(screen.getByTestId('agent-bridge-section-toggle'));
     fireEvent.click(screen.getByTestId('agent-wizard-self-test-toggle'));
     fireEvent.click(screen.getByTestId('agent-wizard-self-test-btn'));
 
@@ -178,6 +180,7 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     // Open Settings -> toggle DiagnosticsDrawer and verify APP_ID_MISMATCH was captured
     fireEvent.click(screen.getByTestId('btn-open-settings'));
+    fireEvent.click(screen.getByTestId('agent-bridge-section-toggle'));
     fireEvent.click(screen.getByTestId('agent-wizard-diagnostics-toggle'));
 
     const diagEvents = await screen.findByTestId('agent-wizard-diagnostics-events');
@@ -238,25 +241,26 @@ describe('Quodo Canary PWA — RxDB CRUD, Cloud Sync, i18n, and External AI Agen
 
     // Open Settings -> toggle theme to Light & confirm Settings/Profile honor light & dark classes
     fireEvent.click(screen.getByTestId('btn-open-settings'));
+    expect(screen.queryByTestId('qzs-user-identity-card-signin')).toBeNull();
+    fireEvent.click(screen.getByTestId('agent-bridge-section-toggle'));
     expect(screen.queryByTestId('agent-wizard-clipboard-toggle')).toBeNull();
-    fireEvent.change(screen.getByTestId('select-theme'), { target: { value: 'light' } });
+    fireEvent.click(screen.getByTestId('appearance-section-toggle'));
+    fireEvent.click(screen.getByTestId('appearance-section-theme-light'));
 
     await waitFor(() => {
       expect(document.documentElement.classList.contains('dark')).toBe(false);
       expect(document.documentElement.style.colorScheme).toBe('light');
     });
 
-    const settingsSurface = screen.getByTestId('settings-modal').firstElementChild as HTMLElement;
-    expect(settingsSurface.className).toContain('bg-white');
-    expect(settingsSurface.className).toContain('dark:bg-zinc-950');
+    expect(screen.getByTestId('settings-modal').className).toContain('qzs-shell-modal');
 
-    fireEvent.change(screen.getByTestId('select-theme'), { target: { value: 'dark' } });
+    fireEvent.click(screen.getByTestId('appearance-section-theme-dark'));
     await waitFor(() => {
       expect(document.documentElement.classList.contains('dark')).toBe(true);
       expect(document.documentElement.style.colorScheme).toBe('dark');
     });
 
-    fireEvent.click(screen.getByTestId('settings-close-btn'));
+    fireEvent.click(screen.getByTestId('settings-modal-close'));
     fireEvent.click(screen.getByTestId('btn-open-profile'));
     const profileSurface = screen.getByTestId('profile-modal').firstElementChild as HTMLElement;
     expect(profileSurface.className).toContain('bg-white');

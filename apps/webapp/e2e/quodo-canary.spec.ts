@@ -79,19 +79,42 @@ test.describe('Quodo Canary PWA End-to-End Flows', () => {
     await expect(page.getByTestId('agent-ingress-banner')).toBeVisible();
     await expect(page.getByTestId('agent-ingress-banner-message')).toContainText('quozen');
 
-    // Open Settings, verify light theme applies real computed light colors, and verify DiagnosticsDrawer
+    // Verify Sync Status Badge opens the interactive Sync Inspector Popover
+    await page.getByTestId('header-sync-pill').click();
+    await expect(page.getByTestId('header-sync-pill-inspector')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('header-sync-pill-inspector')).not.toBeVisible();
+
+    // Open Settings, verify status-only UserIdentityCard (no ambiguous sign-in), collapsible accordions, and no flexbox clipping
     await page.getByTestId('btn-open-settings').click();
-    await page.getByTestId('select-theme').selectOption('light');
+    await expect(page.getByTestId('qzs-user-identity-card-signin')).toHaveCount(0);
+
+    for (const section of [
+      'appearance-section',
+      'storage-section',
+      'ai-section',
+      'agent-bridge-section',
+      'about-section',
+    ]) {
+      await page.getByTestId(`${section}-toggle`).click();
+    }
+
+    const clippedCount = await page.locator('.qzs-section').evaluateAll((els) =>
+      els.filter((el) => el.scrollHeight > el.clientHeight + 2).length,
+    );
+    expect(clippedCount).toBe(0);
+
+    await page.getByTestId('appearance-section-theme-light').click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
     const settingsBg = await page
-      .locator('[data-testid="settings-modal"] > div')
+      .getByTestId('settings-modal')
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(settingsBg).toBe('rgb(255, 255, 255)');
+    expect(settingsBg).toBe('rgb(250, 250, 250)');
 
     await page.getByTestId('agent-wizard-diagnostics-toggle').click();
     await expect(page.getByTestId('agent-wizard-diagnostics-events')).toContainText('APP_ID_MISMATCH');
 
-    await page.getByTestId('settings-close-btn').click();
+    await page.getByTestId('settings-modal-close').click();
     await page.getByTestId('btn-open-profile').click();
     const profileBg = await page
       .locator('[data-testid="profile-modal"] > div')
