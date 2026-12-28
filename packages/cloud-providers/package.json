@@ -15,8 +15,8 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@qozara/cloud-sync": "^2.0.2",
-    "@qozara/cloud-sync-google": "^2.0.1",
+    "@qozara/cloud-sync": "^2.0.3",
+    "@qozara/cloud-sync-google": "^2.0.3",
     "@quodo/domain-core": "*"
   },
   "devDependencies": {

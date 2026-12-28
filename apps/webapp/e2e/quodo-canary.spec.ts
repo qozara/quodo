@@ -16,7 +16,8 @@ test.describe('Quodo Canary PWA End-to-End Flows', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/');
     await expect(page.getByTestId('canary-banner')).toBeVisible();
-    await expect(page.getByTestId('agent-paste-btn')).toBeVisible();
+    // Paste button is hidden by default until user enables it in Settings
+    await expect(page.getByTestId('agent-paste-btn')).toHaveCount(0);
 
     // Quick-add a task with inline tokens
     await page.getByTestId('quick-add-input').fill('Prepare Canary UAT checklist !high #Work');
@@ -114,7 +115,12 @@ test.describe('Quodo Canary PWA End-to-End Flows', () => {
     await page.getByTestId('agent-wizard-diagnostics-toggle').click();
     await expect(page.getByTestId('agent-wizard-diagnostics-events')).toContainText('APP_ID_MISMATCH');
 
+    // Toggle header Paste AI button ON inside AgentSetupWizard and confirm it appears
+    await page.getByTestId('agent-paste-button-toggle').click();
+    await expect(page.getByTestId('agent-paste-button-toggle')).toHaveAttribute('aria-checked', 'true');
+
     await page.getByTestId('settings-modal-close').click();
+    await expect(page.getByTestId('agent-paste-btn')).toBeVisible();
     await page.getByTestId('btn-open-profile').click();
     const profileBg = await page
       .locator('[data-testid="profile-modal"] > div')
