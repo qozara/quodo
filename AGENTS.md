@@ -72,3 +72,12 @@ npm run build
 | In-App AI Task Breakdown (`@quodo/ai-services`) | `packages/ai-services/` |
 | Canary PWA & External Agent Bridge (`@quodo/webapp`) | `apps/webapp/` |
 | Package Manifest & Scripts | `package.json` |
+
+---
+
+## Infrastructure & Deployment (`qozara/infra`)
+
+- **Zero ClickOps:** Do not manually edit Cloudflare DNS/R2/TLS or Vercel project/domain/env schemas in web dashboards. Manage all infra declaratively via PR in `qozara/infra/stacks/quodo/` (using `modules/qozara-app`). Isolated state: `apps/quodo/terraform.tfstate`.
+- **Domains:** `app.quodo.qozara.org` (preview: `preview.app.quodo.qozara.org`).
+- **Secrets & Env Values:** OpenTofu manages env var **names and targets only** (`lifecycle { ignore_changes = [value] }`). Set or rotate actual secret values with `vercel env add` or the Vercel dashboard—never commit them.
+- **Release & Rollback:** Push PR commits to `staging` (`git push --force-with-lease origin HEAD:refs/heads/staging`) to smoke-test `preview.*`, pass `verify-gates.sh` + CI before merging to `main` (production deploy), and keep `vercel rollback` ready for instant rollback.

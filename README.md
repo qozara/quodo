@@ -27,3 +27,13 @@ npm run test:web:e2e           # Playwright E2E browser suite
 npm run build                  # Production monorepo + PWA bundle build
 npm audit --audit-level=high   # Zero high/critical vulnerabilities
 ```
+
+---
+
+## Infrastructure & Deployment
+
+Infrastructure for this project (Vercel project, custom domains, environment variable schema, and Cloudflare DNS) is managed declaratively in [`qozara/infra`](https://github.com/qozara/infra) under `stacks/quodo/` (powered by `modules/qozara-app`).
+
+- **Domains:** `app.quodo.qozara.org` (preview: `preview.app.quodo.qozara.org`).
+- **Env var values:** OpenTofu tracks variable names and targets only; set or rotate secret values via `vercel env add`.
+- **Preview & production flow:** Push an open PR branch to `staging` (`git push --force-with-lease origin HEAD:refs/heads/staging`) to test on `preview.*`, merge to `main` after CI passes for production deployment, and use `vercel rollback` if a release needs to be reverted.
